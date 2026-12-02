@@ -12,7 +12,7 @@ Values kept out of the repository go in private/ (also gitignored) and are fille
     private/scheme.json         pay-scheme defaults for SAL_DEFAULTS, e.g. {"fixed": "0.5", "lower": "50", ...}
 
 --site DIR writes the public web copy (GitHub Pages) into DIR instead: predictor.html, the same page as index.html,
-src/ and the service worker sw.js, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds company
+privacy.html, src/ and the service worker sw.js, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds company
 rates.
 """
 
@@ -77,6 +77,7 @@ def write_site(out):
         digest.update(rel.encode() + b"\0" + data)
         cached.append(rel)
     (out / "index.html").write_bytes((ROOT / "predictor.html").read_bytes())
+    (out / "privacy.html").write_bytes((ROOT / "privacy.html").read_bytes())  # linked from Google's sign-in screen
     # The service worker sits at the site root so it controls the whole site. It gets the file list to keep for
     # offline use and a version that changes with any file, so browsers pick up each release.
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
