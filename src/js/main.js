@@ -159,6 +159,7 @@ $("#gdDelete").addEventListener("click", deleteDriveData);
 $("#syncNow").addEventListener("click", syncNowClick);
 $("#syncUseDrive").addEventListener("click", () => resolveSyncChoice(true));
 $("#syncKeepLocal").addEventListener("click", () => resolveSyncChoice(false));
+$("#appInstall").addEventListener("click", installApp);
 window.addEventListener("hashchange", () => showSection(location.hash.slice(1)));
 let resizeTimer;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawChart(); drawSalaryChart(); }, 100); });
@@ -171,6 +172,7 @@ loadEarnings();
 applyLang();
 showSection(initialSection());
 store.del("sp.stats"); // left by the removed salary statistics
+initPwa();
 initSync();
 refreshOnline();
 askWelcome();

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Company Rate Predictor</title>
+<meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salary">
+<link rel="icon" href="src/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="src/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
@@ -285,6 +292,13 @@
         </div>
       </div>
 
+      <div class="card" id="appCard" hidden>
+        <h2 data-t="appTitle"></h2>
+        <p class="note" data-t="appNote"></p>
+        <p class="note" id="appHow"></p>
+        <div class="row"><button type="button" class="btn" id="appInstall" data-t="appInstall" hidden></button></div>
+      </div>
+
       <div class="card">
         <h2 data-t="taxTitle"></h2>
         <label class="check"><input type="checkbox" id="taxOn"> <span data-t="taxOn"></span></label>
@@ -348,6 +362,7 @@
 <script src="src/js/data-sync.js"></script>
 <script src="src/js/backup.js"></script>
 <script src="src/js/gdrive.js"></script>
+<script src="src/js/pwa.js"></script>
 <script src="src/js/nav.js"></script>
 <script src="src/js/main.js"></script>
 </body>

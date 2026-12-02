@@ -17,6 +17,7 @@ function applyLang() {
   renderTaxEditor();
   renderEarnEditors();
   renderSync();
+  renderPwa();
   render();
   setStatus(ui.status || ["stEmbedded"]);
 }

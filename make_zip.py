@@ -12,11 +12,13 @@ Values kept out of the repository go in private/ (also gitignored) and are fille
     private/scheme.json         pay-scheme defaults for SAL_DEFAULTS, e.g. {"fixed": "0.5", "lower": "50", ...}
 
 --site DIR writes the public web copy (GitHub Pages) into DIR instead: predictor.html, the same page as index.html,
-and src/, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds company rates.
+src/ and the service worker sw.js, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds company
+rates.
 """
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -62,6 +64,8 @@ def write_site(out):
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} must be empty or not exist.")
     scheme = PRIVATE_SCHEME.exists()
+    digest = hashlib.sha256()
+    cached = ["./", "index.html"]
     for p in files(False):
         rel = p.relative_to(ROOT).as_posix()
         data = p.read_bytes()
@@ -70,7 +74,17 @@ def write_site(out):
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
+        digest.update(rel.encode() + b"\0" + data)
+        cached.append(rel)
     (out / "index.html").write_bytes((ROOT / "predictor.html").read_bytes())
+    # The service worker sits at the site root so it controls the whole site. It gets the file list to keep for
+    # offline use and a version that changes with any file, so browsers pick up each release.
+    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    for line, value in (('const VERSION = "dev";', digest.hexdigest()[:12]), ('const FILES = ["./"];', cached)):
+        if sw.count(line) != 1:
+            sys.exit(f"sw.js must contain exactly one line {line!r}.")
+        sw = sw.replace(line, f"{line.split('=')[0]}= {json.dumps(value)};")
+    (out / "sw.js").write_text(sw, encoding="utf-8")
     print(f"Wrote {out}")
     print(f"Pay-scheme defaults: {'from private/scheme.json' if scheme else 'as in the repository'}")
 

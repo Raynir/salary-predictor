@@ -21,13 +21,16 @@ src/js/earnings.js    earnings section: salary periods, vacations, pay schedule,
 src/js/data-sync.js   status line, online refresh from cbr-xml-daily.ru, CSV file loading
 src/js/backup.js      export/import of all sp.* data as JSON, first-visit import dialog
 src/js/gdrive.js      Google Drive sync (appDataFolder, Google Identity Services token): web version only
+src/js/pwa.js         manifest link, service worker registration, install card: web version only
 src/js/nav.js         sidebar section switching (URL hash + sp.section)
 src/js/main.js        event wiring and startup
 data/*.csv            source data: CBR daily rates, company monthly rates (header only in the repo), production calendar (holidays.csv)
 private/              gitignored: real company_rates.csv and scheme.json (pay-scheme defaults), used by make_zip.py
 .github/workflows/pages.yml  on a published release: rebuild src/data.js at the tag, build the site with `make_zip.py --site` (SAL_DEFAULTS from the SCHEME_JSON secret), check no company rates are in it, deploy to GitHub Pages
+src/manifest.webmanifest, src/icons/  web app manifest and icons (icons drawn by tools/make_icons.py)
+sw.js                 service worker, network first with offline fallback; make_zip.py --site fills in VERSION and FILES
 update_data.py        fetches new CBR rates, writes src/data.js, prints a prediction
-make_zip.py           builds dist/*.zip to hand out, filling company rates and SAL_DEFAULTS from private/ (gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (SAL_DEFAULTS only)
+make_zip.py           builds dist/*.zip to hand out, filling company rates and SAL_DEFAULTS from private/ (gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (SAL_DEFAULTS only, plus sw.js)
 ```
 
 ## Rules
@@ -40,7 +43,8 @@ make_zip.py           builds dist/*.zip to hand out, filling company rates and S
 - Colors only through the CSS tokens in `styles.css`. Check light and dark themes.
 - localStorage keys use the `sp.` prefix and go through `store`. Export/import (`backup.js`) carries every `sp.*` key; add keys that belong to one copy only (like `sp.section`) to `BACKUP_SKIP`.
 - Charts read `svg.clientWidth`, which is 0 inside a hidden section. `showSection()` redraws them; any new chart needs the same.
-- Google sync only works over http(s); on file:// it stays hidden and must not cause console errors. `GOOGLE_CLIENT_ID` in `gdrive.js` is public by design. Keys not worth syncing between devices (re-fetchable caches) go in `SYNC_SKIP`.
+- Google sync and the PWA only work over http(s); on file:// they stay hidden and must not cause console errors. `GOOGLE_CLIENT_ID` in `gdrive.js` is public by design. Keys not worth syncing between devices (re-fetchable caches) go in `SYNC_SKIP`.
+- New files under `src/` need nothing else for offline use: `make_zip.py --site` lists them in `sw.js`.
 - The repo is public. Real company rates and pay-scheme numbers stay in `private/`: `data/company_rates.csv` keeps only its header, `src/data.js` is always built without company rates, and `SAL_DEFAULTS` in `salary.js` holds example values.
 - Keep the README (English and Russian halves) current when behavior changes.
 

@@ -12,7 +12,7 @@ Open the web version at https://raynir.github.io/salary-predictor/, or double-cl
 - Salary: the salary calculator described below
 - Salary history: what your salary would have been in past months
 - Earnings: every payment of a year with dates, vacation pay and a calendar
-- Settings & data: model settings, income tax, loading CSV files, moving data and Google Drive sync, and how the prediction works
+- Settings & data: model settings, income tax, loading CSV files, moving data and Google Drive sync, installing as an app, and how the prediction works
 
 The address bar remembers the open section (`predictor.html#salary`), so you can bookmark one.
 
@@ -115,9 +115,13 @@ Google's sign-in lasts about an hour. When it has expired, the header shows "Syn
 
 Sync needs a web address, so it isn't available in the archive opened from a file. Export and import still work everywhere, for example to move data from the archive into the web version, which then syncs it.
 
+## Install on a phone
+
+The web version can be installed as an app: on Android in Chrome use the "Install" button in Settings & data or "Install app" in the browser menu; on iPhone and iPad tap Share in Safari, then "Add to Home Screen". It then opens from its own icon without the browser's address bar, and also works offline with the files and rates from the last visit (`sw.js`, a service worker, keeps them). Computers with Chrome or Edge can install it the same way.
+
 ## Web version
 
-`.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
+`.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/` and `sw.js`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
 
 The web version is public. It never gets company rates. The pay-scheme defaults come from the repository secret `SCHEME_JSON` (the contents of `private/scheme.json`), which the workflow writes into the site's copy of `salary.js`, so they stay out of git but anyone opening the site can read them. Without the secret the site shows the example values. To set it: `gh secret set SCHEME_JSON < private/scheme.json`.
 
@@ -141,7 +145,7 @@ Markup is in `predictor.html`, styles in `src/styles.css`, code in `src/js/`, on
 - Зарплата: калькулятор зарплаты, описанный ниже
 - История зарплаты: какой была бы зарплата в прошлые месяцы
 - Выплаты: все выплаты за год с датами, отпускными и календарём
-- Настройки и данные: настройки модели, налог, загрузка CSV, перенос данных и синхронизация через Google Диск и описание расчёта
+- Настройки и данные: настройки модели, налог, загрузка CSV, перенос данных и синхронизация через Google Диск, установка как приложения и описание расчёта
 
 Открытый раздел запоминается в адресной строке (`predictor.html#salary`), его можно добавить в закладки.
 
@@ -244,9 +248,13 @@ python update_data.py
 
 Синхронизации нужен веб-адрес, поэтому в архиве, открытом из файла, её нет. Экспорт и импорт работают везде, например чтобы перенести данные из архива в веб-версию, которая затем их синхронизирует.
 
+## Установка на телефон
+
+Веб-версию можно установить как приложение: на Android в Chrome — кнопкой «Установить» в разделе «Настройки и данные» или «Установить приложение» в меню браузера; на iPhone и iPad — в Safari «Поделиться» → «На экран „Домой“». После этого оно открывается со своего значка без адресной строки и работает без интернета с файлами и курсами последнего посещения (их хранит service worker `sw.js`). На компьютере в Chrome или Edge его можно установить так же.
+
 ## Веб-версия
 
-`.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
+`.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/` и `sw.js`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
 
 Веб-версия публичная. Курсы компании в неё никогда не попадают. Параметры схемы оплаты по умолчанию берутся из секрета репозитория `SCHEME_JSON` (содержимое `private/scheme.json`): workflow подставляет их в копию `salary.js` на сайте, поэтому в git их нет, но любой посетитель сайта может их прочитать. Без секрета на сайте остаются примерные значения. Задать секрет: `gh secret set SCHEME_JSON < private/scheme.json`.
 
