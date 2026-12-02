@@ -2,7 +2,7 @@
 // After "Sign in with Google" the data (the same format as an export file) is kept as one file in the hidden
 // appDataFolder of the person's Drive. Only this app can see that folder; nobody else gets the data.
 // Needs an OAuth client ID (README → Web version) and an http(s) page: Google sign-in doesn't work on file://.
-const GOOGLE_CLIENT_ID = "";
+const GOOGLE_CLIENT_ID = "157745406248-lv9pooqpu8skc0142e13bd330rkvsokd.apps.googleusercontent.com";
 const DRIVE_FILE = "salary-predictor.json";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
