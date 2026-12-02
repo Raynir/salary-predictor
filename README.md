@@ -12,7 +12,7 @@ Open the web version at https://raynir.github.io/salary-predictor/, or double-cl
 - Salary: the salary calculator described below
 - Salary history: what your salary would have been in past months
 - Earnings: every payment of a year with dates, vacation pay and a calendar
-- Settings & data: model settings, income tax, loading CSV files, salary statistics, and how the prediction works
+- Settings & data: model settings, income tax, loading CSV files, moving data, and how the prediction works
 
 The address bar remembers the open section (`predictor.html#salary`), so you can bookmark one.
 
@@ -95,7 +95,7 @@ Then run (Python 3.8+, no packages to install):
 python update_data.py
 ```
 
-The script downloads missing CBR rates from cbr.ru into `data/cbr_usd.csv`, regenerates `src/data.js` from the CSV files in `data/` (so without company rates), and prints the current prediction from `private/company_rates.csv` if it exists. To share, run `python make_zip.py`. The archive it builds embeds the rates from `private/company_rates.csv` in its `src/data.js` and takes the pay-scheme defaults from `private/scheme.json` (for example `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). The repository itself keeps neither.
+The script downloads missing CBR rates from cbr.ru into `data/cbr_usd.csv`, regenerates `src/data.js` from the CSV files in `data/` (so without company rates), and prints the current prediction from `private/company_rates.csv` if it exists. To share, run `python make_zip.py` (`--with-sources` adds `data/`, `update_data.py` and this README for people who want to update the data themselves). The archive it builds embeds the rates from `private/company_rates.csv` in its `src/data.js` and takes the pay-scheme defaults from `private/scheme.json` (for example `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). The repository itself keeps neither.
 
 Options:
 
@@ -107,23 +107,11 @@ Without Python, load the CSV files through the "Data" section of the page. Loade
 
 CSV format: `nominal,date,curs,cdx`. Dates can be `M/D/YYYY` (as in `cbr_usd.csv`), `DD.MM.YYYY` or `YYYY-MM-DD`. The separator can be a comma or a semicolon.
 
-## Salary statistics
-
-Optional, and off until you agree. If statistics are enabled in your copy, the first time you open the page it asks whether you want to take part. If you agree, it sends your current salary and raise from Salary and your salary periods from Earnings (start date, salary, old or new system) to a Google Sheet that only the person who set up your copy of the app can see. Data is stored under a random ID, without your name, and is sent again only when it changes. Nothing else is sent: no vacations, tax settings or rates. "Exactly what is sent" in Settings & data shows the data as it will be sent. Turning participation off there deletes your row.
-
-The requests go through Google, so Google sees them. The endpoint is public, so anyone could send made-up data to it. Treat the collected numbers as rough.
-
-The address the data goes to is written in the app's files (`src/js/stats.js`), and anyone who passes the app on can change it to their own. Take part only if you got the app from a source you trust. The page shows the same warning.
-
-To set up collection: create a Google Sheet, open Extensions → Apps Script, paste `tools/stats-apps-script.gs`, and deploy it as a web app (execute as you, access: anyone). Then put the `/exec` URL into a file named `stats_url.txt` next to `predictor.html` and run `python make_zip.py`. It writes `dist/SalaryPredictor-<date>.zip` with the URL filled into the archive's copy of `src/js/stats.js`; that zip is what you hand out. `stats_url.txt` and `dist/` are in `.gitignore`, and `STATS_URL` in the repository stays empty, so the URL isn't published with the code. `--stats-url <url>` passes the URL directly, `--no-stats` builds an archive with statistics off, and `--with-sources` adds `data/`, `update_data.py` and this README for people who want to update the data themselves. With `STATS_URL` empty the feature is hidden.
-
-Keeping the URL out of the repository only keeps it from being public. Everyone who gets the zip can still read it.
-
 ## Web version
 
-`.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `STATS_URL` is set or `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
+`.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
 
-The web version is public. It never gets company rates or the statistics URL. The pay-scheme defaults come from the repository secret `SCHEME_JSON` (the contents of `private/scheme.json`), which the workflow writes into the site's copy of `salary.js`, so they stay out of git but anyone opening the site can read them. Without the secret the site shows the example values. To set it: `gh secret set SCHEME_JSON < private/scheme.json`.
+The web version is public. It never gets company rates. The pay-scheme defaults come from the repository secret `SCHEME_JSON` (the contents of `private/scheme.json`), which the workflow writes into the site's copy of `salary.js`, so they stay out of git but anyone opening the site can read them. Without the secret the site shows the example values. To set it: `gh secret set SCHEME_JSON < private/scheme.json`.
 
 ## Development
 
@@ -143,7 +131,7 @@ Markup is in `predictor.html`, styles in `src/styles.css`, code in `src/js/`, on
 - Зарплата: калькулятор зарплаты, описанный ниже
 - История зарплаты: какой была бы зарплата в прошлые месяцы
 - Выплаты: все выплаты за год с датами, отпускными и календарём
-- Настройки и данные: настройки модели, налог, загрузка CSV, статистика зарплат и описание расчёта
+- Настройки и данные: настройки модели, налог, загрузка CSV, перенос данных и описание расчёта
 
 Открытый раздел запоминается в адресной строке (`predictor.html#salary`), его можно добавить в закладки.
 
@@ -226,7 +214,7 @@ Y между границами считается одним из двух сп
 python update_data.py
 ```
 
-Скрипт докачает недостающие курсы с cbr.ru в `data/cbr_usd.csv`, пересоберёт `src/data.js` из CSV-файлов в `data/` (то есть без курсов компании) и выведет текущий прогноз по `private/company_rates.csv`, если он есть. Для раздачи запустите `python make_zip.py`. В собранном архиве `src/data.js` содержит курсы из `private/company_rates.csv`, а параметры схемы по умолчанию берутся из `private/scheme.json` (например `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). В самом репозитории нет ни того, ни другого.
+Скрипт докачает недостающие курсы с cbr.ru в `data/cbr_usd.csv`, пересоберёт `src/data.js` из CSV-файлов в `data/` (то есть без курсов компании) и выведет текущий прогноз по `private/company_rates.csv`, если он есть. Для раздачи запустите `python make_zip.py` (`--with-sources` добавляет `data/`, `update_data.py` и этот README для тех, кто хочет обновлять данные сам). В собранном архиве `src/data.js` содержит курсы из `private/company_rates.csv`, а параметры схемы по умолчанию берутся из `private/scheme.json` (например `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). В самом репозитории нет ни того, ни другого.
 
 Параметры:
 
@@ -238,23 +226,11 @@ python update_data.py
 
 Формат CSV: `nominal,date,curs,cdx`. Даты в формате `M/D/YYYY` (как в `cbr_usd.csv`), `DD.MM.YYYY` или `YYYY-MM-DD`. Разделитель: запятая или точка с запятой.
 
-## Статистика зарплат
-
-По желанию и только с вашего согласия. Если в вашей копии включена статистика, при первом открытии страница спросит, хотите ли вы участвовать. Если вы согласитесь, она отправит текущую зарплату и повышение из раздела «Зарплата» и периоды зарплаты из раздела «Выплаты» (дата начала, зарплата, старая или новая система) в Google-таблицу, которую видит только тот, кто настроил вашу копию приложения. Данные хранятся под случайным идентификатором, без имени, и отправляются повторно только при изменении. Больше ничего не отправляется: ни отпуска, ни настройки налога, ни курсы. В разделе «Настройки и данные» пункт «Что именно отправляется» показывает данные в том виде, в каком они будут отправлены. Если там отключить участие, ваша строка удаляется.
-
-Запросы идут через Google, поэтому Google их видит. Адрес приёма публичный, и кто угодно может отправить на него выдуманные данные. Считайте собранные цифры приблизительными.
-
-Адрес, на который отправляются данные, записан в файлах приложения (`src/js/stats.js`), и любой, кто передаёт приложение дальше, может заменить его своим. Участвуйте, только если получили приложение из источника, которому доверяете. Страница показывает такое же предупреждение.
-
-Настройка сбора: создайте Google-таблицу, откройте «Расширения → Apps Script», вставьте `tools/stats-apps-script.gs` и разверните его как веб-приложение (запуск от вашего имени, доступ: все). Затем запишите URL `/exec` в файл `stats_url.txt` рядом с `predictor.html` и запустите `python make_zip.py`. Скрипт создаст `dist/SalaryPredictor-<дата>.zip`, в котором URL подставлен в копию `src/js/stats.js`; этот архив и раздаётся. `stats_url.txt` и `dist/` указаны в `.gitignore`, а `STATS_URL` в репозитории остаётся пустым, поэтому URL не публикуется вместе с кодом. `--stats-url <url>` передаёт URL напрямую, `--no-stats` собирает архив без статистики, а `--with-sources` добавляет `data/`, `update_data.py` и этот README для тех, кто хочет обновлять данные сам. Если `STATS_URL` пустой, функция скрыта.
-
-URL не попадает в репозиторий, но это защищает только от публикации: любой, кто получил архив, может его прочитать.
-
 ## Веб-версия
 
-`.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если задан `STATS_URL` или в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
+`.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
 
-Веб-версия публичная. Курсы компании и URL статистики в неё никогда не попадают. Параметры схемы оплаты по умолчанию берутся из секрета репозитория `SCHEME_JSON` (содержимое `private/scheme.json`): workflow подставляет их в копию `salary.js` на сайте, поэтому в git их нет, но любой посетитель сайта может их прочитать. Без секрета на сайте остаются примерные значения. Задать секрет: `gh secret set SCHEME_JSON < private/scheme.json`.
+Веб-версия публичная. Курсы компании в неё никогда не попадают. Параметры схемы оплаты по умолчанию берутся из секрета репозитория `SCHEME_JSON` (содержимое `private/scheme.json`): workflow подставляет их в копию `salary.js` на сайте, поэтому в git их нет, но любой посетитель сайта может их прочитать. Без секрета на сайте остаются примерные значения. Задать секрет: `gh secret set SCHEME_JSON < private/scheme.json`.
 
 ## Разработка
 

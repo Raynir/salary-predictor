@@ -45,9 +45,8 @@ jobs:
           if [ -n "$SCHEME_JSON" ]; then mkdir -p private && printf '%s' "$SCHEME_JSON" > private/scheme.json; fi
           python3 make_zip.py --site _site
 
-      - name: Check that no statistics URL or company rates are published
+      - name: Check that no company rates are published
         run: |
-          grep -q '^const STATS_URL = "";' _site/src/js/stats.js || { echo "STATS_URL must be empty"; exit 1; }
           [ "$(grep -c . data/company_rates.csv)" -le 1 ] || { echo "data/company_rates.csv must hold only its header"; exit 1; }
 
       - uses: actions/configure-pages@v5

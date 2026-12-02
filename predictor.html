@@ -288,18 +288,6 @@
         </div>
       </div>
 
-      <div class="card" id="statsCard" hidden>
-        <h2 data-t="statsTitle"></h2>
-        <p class="note" data-t="statsNote"></p>
-        <p class="note" data-t="statsTrust"></p>
-        <label class="check"><input type="checkbox" id="statsOn"> <span data-t="statsOnLabel"></span></label>
-        <p class="note" id="statsState" aria-live="polite"></p>
-        <details>
-          <summary data-t="statsWhat"></summary>
-          <pre class="payload" id="statsPreview"></pre>
-        </details>
-      </div>
-
       <div class="card">
         <details>
           <summary data-t="howTitle"></summary>
@@ -320,21 +308,6 @@
   </div>
 </dialog>
 
-<dialog id="statsAsk" aria-labelledby="statsAskTitle" tabindex="-1">
-  <h2 id="statsAskTitle" data-t="statsAskTitle"></h2>
-  <p data-t="statsAskText"></p>
-  <p class="note" data-t="statsAskWho"></p>
-  <p class="note" data-t="statsTrust"></p>
-  <details>
-    <summary data-t="statsWhat"></summary>
-    <pre class="payload" id="statsAskPreview"></pre>
-  </details>
-  <div class="row">
-    <button type="button" class="btn" id="statsYes" data-t="statsYes"></button>
-    <button type="button" class="btn" id="statsNo" data-t="statsNo"></button>
-  </div>
-</dialog>
-
 <!-- Classic scripts share one global scope, so order matters: each file only uses what loads before it
      (or calls it later, from a function body). ES modules would break when opened from file://. -->
 <script src="src/data.js"></script>
@@ -348,7 +321,6 @@
 <script src="src/js/salary-history.js"></script>
 <script src="src/js/calendar.js"></script>
 <script src="src/js/earnings.js"></script>
-<script src="src/js/stats.js"></script>
 <script src="src/js/data-sync.js"></script>
 <script src="src/js/backup.js"></script>
 <script src="src/js/nav.js"></script>

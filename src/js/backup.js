@@ -50,11 +50,11 @@ function importData(text, name) {
   return ["stImported", { f: name }];
 }
 
-/** First visit with nothing saved: offer to import an export. Then the statistics question, if any. */
+/** First visit with nothing saved: offer to import an export. */
 function askWelcome() {
-  if (!FIRST_VISIT) return askStats();
+  if (!FIRST_VISIT) return;
   const dlg = $("#welcome");
-  dlg.addEventListener("close", () => { store.set("sp.welcome", true); askStats(); }, { once: true });
+  dlg.addEventListener("close", () => store.set("sp.welcome", true), { once: true });
   dlg.showModal();
   dlg.focus(); // not the first button: neither answer should look picked
 }

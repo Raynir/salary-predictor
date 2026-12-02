@@ -1,23 +1,18 @@
-"""Pack predictor.html and src/ into a .zip to hand out, optionally with the statistics URL filled in.
+"""Pack predictor.html and src/ into a .zip to hand out. Python 3.8+ standard library only. Usage:
 
-The repository keeps STATS_URL in src/js/stats.js empty. This script writes the URL only into the copy inside the
-archive, so the URL never has to be committed. Python 3.8+ standard library only. Usage:
-
-    python make_zip.py                          # URL from stats_url.txt if it exists, else statistics stay off
-    python make_zip.py --stats-url https://script.google.com/macros/s/.../exec
-    python make_zip.py --no-stats               # ignore stats_url.txt
+    python make_zip.py                          # dist/SalaryPredictor-YYYY-MM-DD.zip
     python make_zip.py --with-sources           # also data/, update_data.py and README.md
     python make_zip.py -o my.zip
     python make_zip.py --site _site             # public web copy in a folder, see below
 
-stats_url.txt (one line, the Apps Script /exec URL) and dist/ are in .gitignore.
+dist/ is in .gitignore.
 
 Values kept out of the repository go in private/ (also gitignored) and are filled into the archive only:
     private/company_rates.csv   real company rates: embedded in the archive's src/data.js (and data/ with sources)
     private/scheme.json         pay-scheme defaults for SAL_DEFAULTS, e.g. {"fixed": "0.5", "lower": "50", ...}
 
 --site DIR writes the public web copy (GitHub Pages) into DIR instead: predictor.html, the same page as index.html,
-and src/, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds the statistics URL or company rates.
+and src/, with SAL_DEFAULTS from private/scheme.json if it exists. It never adds company rates.
 """
 
 import argparse
@@ -29,9 +24,6 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-URL_FILE = ROOT / "stats_url.txt"
-STATS_JS = "src/js/stats.js"
-STATS_LINE = 'const STATS_URL = "";'
 TOP = "SalaryPredictor"
 PRIVATE_RATES = ROOT / "private" / "company_rates.csv"
 PRIVATE_SCHEME = ROOT / "private" / "scheme.json"
@@ -56,20 +48,6 @@ def with_scheme(text):
     return "\n".join(rows)
 
 
-def stats_url(args):
-    if args.no_stats:
-        return ""
-    url = args.stats_url
-    if url is None and URL_FILE.exists():
-        url = URL_FILE.read_text(encoding="utf-8").strip()
-    url = (url or "").strip()
-    if url and not url.startswith("https://"):
-        sys.exit(f"Statistics URL must start with https://, got: {url}")
-    if url and not (url.startswith("https://script.google.com/") and url.endswith("/exec")):
-        print("Warning: this doesn't look like an Apps Script /exec URL.", file=sys.stderr)
-    return url
-
-
 def files(with_sources):
     yield ROOT / "predictor.html"
     yield from sorted(p for p in (ROOT / "src").rglob("*") if p.is_file())
@@ -80,7 +58,7 @@ def files(with_sources):
 
 
 def write_site(out):
-    """The public web copy: no statistics URL and no company rates, only the pay-scheme defaults."""
+    """The public web copy: no company rates, only the pay-scheme defaults."""
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} must be empty or not exist.")
     scheme = PRIVATE_SCHEME.exists()
@@ -99,8 +77,6 @@ def write_site(out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stats-url", help="Apps Script /exec URL (default: contents of stats_url.txt)")
-    ap.add_argument("--no-stats", action="store_true", help="leave statistics off even if stats_url.txt exists")
     ap.add_argument("--with-sources", action="store_true", help="also include data/, update_data.py and README.md")
     ap.add_argument("-o", "--output", help="archive path (default: dist/SalaryPredictor-YYYY-MM-DD.zip)")
     ap.add_argument("--site", metavar="DIR", help="write the public web copy into DIR instead of an archive")
@@ -108,9 +84,6 @@ def main():
 
     if args.site:
         return write_site(Path(args.site))
-    url = stats_url(args)
-    if (ROOT / STATS_JS).read_text(encoding="utf-8").count(STATS_LINE) != 1:
-        sys.exit(f"{STATS_JS} must contain exactly one line {STATS_LINE!r}. Put the URL in stats_url.txt instead.")
     out = Path(args.output) if args.output else ROOT / "dist" / f"{TOP}-{dt.date.today().isoformat()}.zip"
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -119,12 +92,7 @@ def main():
         for p in files(args.with_sources):
             rel = p.relative_to(ROOT).as_posix()
             data = p.read_bytes()
-            if rel == STATS_JS:
-                text = data.decode("utf-8")
-                if url:
-                    text = text.replace(STATS_LINE, f"const STATS_URL = {json.dumps(url)};")
-                data = text.encode("utf-8")
-            elif rel == SALARY_JS and scheme:
+            if rel == SALARY_JS and scheme:
                 data = with_scheme(data.decode("utf-8")).encode("utf-8")
             elif rel == "src/data.js" and rates:
                 import update_data  # next to this script, standard library only
@@ -134,7 +102,6 @@ def main():
             z.writestr(f"{TOP}/{rel}", data)
 
     print(f"Wrote {out}")
-    print(f"Statistics: {'on, sending to ' + url if url else 'off'}")
     print(f"Company rates: {'from private/company_rates.csv' if rates else 'as in the repository'}")
     print(f"Pay-scheme defaults: {'from private/scheme.json' if scheme else 'as in the repository'}")
 

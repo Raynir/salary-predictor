@@ -33,7 +33,7 @@ $("#kOverride").addEventListener("input", render);
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; store.set("sp.lang", lang); applyLang();
 }));
-Object.values(SAL_FIELDS).forEach((sel) => $(sel).addEventListener("input", () => { saveSal(); renderSalary(ui.salPred); statsChanged(); }));
+Object.values(SAL_FIELDS).forEach((sel) => $(sel).addEventListener("input", () => { saveSal(); renderSalary(ui.salPred); }));
 $("#salRate").addEventListener("input", () => { ui.salRateEdited = true; renderSalary(ui.salPred); });
 $("#useSalPred").addEventListener("click", () => { ui.salRateEdited = false; renderSalary(ui.salPred); });
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
@@ -74,7 +74,7 @@ $("#taxReset").addEventListener("click", () => {
 document.querySelectorAll("[data-taxview]").forEach((b) => b.addEventListener("click", () => {
   ui.tax.view = b.dataset.taxview; saveTax(); renderSalary(ui.salPred);
 }));
-const earnChanged = (rows) => { saveEarnings(); if (rows) renderEarnEditors(); else updateVacDays(); renderEarnings(); statsChanged(); };
+const earnChanged = (rows) => { saveEarnings(); if (rows) renderEarnEditors(); else updateVacDays(); renderEarnings(); };
 const earnInput = (e) => {
   const { list, i, k } = e.target.dataset;
   if (!list || i == null || !k) return;
@@ -144,9 +144,6 @@ $("#holFetch").addEventListener("click", refreshCalendars);
 $("#holTemplate").addEventListener("click", () => downloadText(`holidays-${ui.earn.year}.csv`, holidayTemplate(ui.earn.year)));
 $("#vacTemplate").addEventListener("click", () => downloadText("vacations.csv", vacationTemplate()));
 document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => showSection(b.dataset.nav)));
-$("#statsOn").addEventListener("change", (e) => setStatsChoice(e.target.checked));
-$("#statsYes").addEventListener("click", () => { setStatsChoice(true); $("#statsAsk").close(); });
-$("#statsNo").addEventListener("click", () => { setStatsChoice(false); $("#statsAsk").close(); });
 $("#exportData").addEventListener("click", exportData);
 $("#importData").addEventListener("click", () => $("#fileImport").click());
 $("#fileImport").addEventListener("change", (e) => {
@@ -166,6 +163,6 @@ loadCalendar();
 loadEarnings();
 applyLang();
 showSection(initialSection());
+store.del("sp.stats"); // left by the removed salary statistics
 refreshOnline();
-syncStats();
 askWelcome();

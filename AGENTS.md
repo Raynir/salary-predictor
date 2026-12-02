@@ -18,17 +18,15 @@ src/js/salary.js      salary calculator and multiplier explainer
 src/js/salary-history.js  salary history chart and table
 src/js/calendar.js    production calendar: holiday file parsing, working days, pay dates
 src/js/earnings.js    earnings section: salary periods, vacations, pay schedule, year calendar
-src/js/stats.js      opt-in salary statistics: first-launch dialog, settings card, POST to Apps Script
 src/js/data-sync.js   status line, online refresh from cbr-xml-daily.ru, CSV file loading
-src/js/backup.js      export/import of all sp.* data as JSON, first-visit import dialog (then askStats)
+src/js/backup.js      export/import of all sp.* data as JSON, first-visit import dialog
 src/js/nav.js         sidebar section switching (URL hash + sp.section)
 src/js/main.js        event wiring and startup
 data/*.csv            source data: CBR daily rates, company monthly rates (header only in the repo), production calendar (holidays.csv)
 private/              gitignored: real company_rates.csv and scheme.json (pay-scheme defaults), used by make_zip.py
-.github/workflows/pages.yml  on a published release: rebuild src/data.js at the tag, build the site with `make_zip.py --site` (SAL_DEFAULTS from the SCHEME_JSON secret), check no stats URL or company rates are in it, deploy to GitHub Pages
-tools/stats-apps-script.gs  Google Apps Script backend for the statistics (pasted into the sheet, not loaded)
+.github/workflows/pages.yml  on a published release: rebuild src/data.js at the tag, build the site with `make_zip.py --site` (SAL_DEFAULTS from the SCHEME_JSON secret), check no company rates are in it, deploy to GitHub Pages
 update_data.py        fetches new CBR rates, writes src/data.js, prints a prediction
-make_zip.py           builds dist/*.zip to hand out, filling STATS_URL from stats_url.txt, company rates and SAL_DEFAULTS from private/ (all gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (SAL_DEFAULTS only)
+make_zip.py           builds dist/*.zip to hand out, filling company rates and SAL_DEFAULTS from private/ (gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (SAL_DEFAULTS only)
 ```
 
 ## Rules
@@ -41,7 +39,6 @@ make_zip.py           builds dist/*.zip to hand out, filling STATS_URL from stat
 - Colors only through the CSS tokens in `styles.css`. Check light and dark themes.
 - localStorage keys use the `sp.` prefix and go through `store`. Export/import (`backup.js`) carries every `sp.*` key; add keys that belong to one copy only (like `sp.section`) to `BACKUP_SKIP`.
 - Charts read `svg.clientWidth`, which is 0 inside a hidden section. `showSection()` redraws them; any new chart needs the same.
-- `STATS_URL` in `src/js/stats.js` stays `""` in the repo; `make_zip.py` fills it in the archive only. Never commit the real URL.
 - The repo is public. Real company rates and pay-scheme numbers stay in `private/`: `data/company_rates.csv` keeps only its header, `src/data.js` is always built without company rates, and `SAL_DEFAULTS` in `salary.js` holds example values.
 - Keep the README (English and Russian halves) current when behavior changes.
 
