@@ -16,6 +16,7 @@ function applyLang() {
   fillMonths();
   renderTaxEditor();
   renderEarnEditors();
+  renderSync();
   render();
   setStatus(ui.status || ["stEmbedded"]);
 }

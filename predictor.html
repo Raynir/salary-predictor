@@ -29,7 +29,7 @@
   <main>
     <header>
       <h1 id="sectionTitle"></h1>
-      <p class="status" id="status" aria-live="polite"></p>
+      <p class="status"><span id="status" aria-live="polite"></span> <button type="button" class="linkbtn" id="syncNow" hidden></button></p>
     </header>
 
     <section data-section="forecast">
@@ -274,6 +274,17 @@
         </div>
       </div>
 
+      <div class="card" id="syncCard" hidden>
+        <h2 data-t="gdTitle"></h2>
+        <p class="note" data-t="gdNote"></p>
+        <p class="note" id="gdState" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" class="btn" id="gdConnect" data-t="gdConnect"></button>
+          <button type="button" class="btn" id="gdDisconnect" data-t="gdDisconnect"></button>
+          <button type="button" class="btn" id="gdDelete" data-t="gdDelete"></button>
+        </div>
+      </div>
+
       <div class="card">
         <h2 data-t="taxTitle"></h2>
         <label class="check"><input type="checkbox" id="taxOn"> <span data-t="taxOn"></span></label>
@@ -301,10 +312,23 @@
 <dialog id="welcome" aria-labelledby="welcomeTitle" tabindex="-1">
   <h2 id="welcomeTitle" data-t="welcomeTitle"></h2>
   <p data-t="welcomeText"></p>
+  <p class="note" data-t="welcomeGoogleNote" id="welcomeGoogleNote" hidden></p>
   <p class="note" data-t="welcomeLater"></p>
   <div class="row">
     <button type="button" class="btn" id="welcomeImport" data-t="welcomeImport"></button>
+    <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
     <button type="button" class="btn" id="welcomeSkip" data-t="welcomeSkip"></button>
+  </div>
+</dialog>
+
+<dialog id="syncChoice" aria-labelledby="syncChoiceTitle" tabindex="-1">
+  <h2 id="syncChoiceTitle" data-t="gdChoiceTitle"></h2>
+  <p data-t="gdChoiceText"></p>
+  <p class="note" id="syncChoiceWhen"></p>
+  <p class="note" data-t="gdChoiceNote"></p>
+  <div class="row">
+    <button type="button" class="btn" id="syncUseDrive" data-t="gdUseDrive"></button>
+    <button type="button" class="btn" id="syncKeepLocal" data-t="gdKeepLocal"></button>
   </div>
 </dialog>
 
@@ -323,6 +347,7 @@
 <script src="src/js/earnings.js"></script>
 <script src="src/js/data-sync.js"></script>
 <script src="src/js/backup.js"></script>
+<script src="src/js/gdrive.js"></script>
 <script src="src/js/nav.js"></script>
 <script src="src/js/main.js"></script>
 </body>

@@ -209,8 +209,8 @@ h2.spaced { margin-top: 24px; }
 #erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 220px; }
 .stack { display: grid; gap: 28px; }
 .stack > div { max-width: 640px; }
-#welcome { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-#welcome:focus { outline: none; }
-#welcome::backdrop { background: rgba(0,0,0,0.45); }
-#welcome h2 { margin-top: 0; }
-#welcome .row .btn { flex: 1; }
+#welcome, #syncChoice { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+#welcome:focus, #syncChoice:focus { outline: none; }
+#welcome::backdrop, #syncChoice::backdrop { background: rgba(0,0,0,0.45); }
+#welcome h2, #syncChoice h2 { margin-top: 0; }
+#welcome .row .btn, #syncChoice .row .btn { flex: 1; }

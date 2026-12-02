@@ -20,6 +20,7 @@ src/js/calendar.js    production calendar: holiday file parsing, working days, p
 src/js/earnings.js    earnings section: salary periods, vacations, pay schedule, year calendar
 src/js/data-sync.js   status line, online refresh from cbr-xml-daily.ru, CSV file loading
 src/js/backup.js      export/import of all sp.* data as JSON, first-visit import dialog
+src/js/gdrive.js      Google Drive sync (appDataFolder, Google Identity Services token): web version only
 src/js/nav.js         sidebar section switching (URL hash + sp.section)
 src/js/main.js        event wiring and startup
 data/*.csv            source data: CBR daily rates, company monthly rates (header only in the repo), production calendar (holidays.csv)
@@ -39,6 +40,7 @@ make_zip.py           builds dist/*.zip to hand out, filling company rates and S
 - Colors only through the CSS tokens in `styles.css`. Check light and dark themes.
 - localStorage keys use the `sp.` prefix and go through `store`. Export/import (`backup.js`) carries every `sp.*` key; add keys that belong to one copy only (like `sp.section`) to `BACKUP_SKIP`.
 - Charts read `svg.clientWidth`, which is 0 inside a hidden section. `showSection()` redraws them; any new chart needs the same.
+- Google sync only works over http(s); on file:// it stays hidden and must not cause console errors. `GOOGLE_CLIENT_ID` in `gdrive.js` is public by design. Keys not worth syncing between devices (re-fetchable caches) go in `SYNC_SKIP`.
 - The repo is public. Real company rates and pay-scheme numbers stay in `private/`: `data/company_rates.csv` keeps only its header, `src/data.js` is always built without company rates, and `SAL_DEFAULTS` in `salary.js` holds example values.
 - Keep the README (English and Russian halves) current when behavior changes.
 

@@ -12,7 +12,7 @@ Open the web version at https://raynir.github.io/salary-predictor/, or double-cl
 - Salary: the salary calculator described below
 - Salary history: what your salary would have been in past months
 - Earnings: every payment of a year with dates, vacation pay and a calendar
-- Settings & data: model settings, income tax, loading CSV files, moving data, and how the prediction works
+- Settings & data: model settings, income tax, loading CSV files, moving data and Google Drive sync, and how the prediction works
 
 The address bar remembers the open section (`predictor.html#salary`), so you can bookmark one.
 
@@ -107,11 +107,21 @@ Without Python, load the CSV files through the "Data" section of the page. Loade
 
 CSV format: `nominal,date,curs,cdx`. Dates can be `M/D/YYYY` (as in `cbr_usd.csv`), `DD.MM.YYYY` or `YYYY-MM-DD`. The separator can be a comma or a semicolon.
 
+## Sync between devices
+
+In the web version, Settings & data → Sync with Google Drive → "Sign in with Google" keeps the same data on every device signed in to the same Google account. The data (the same as in an export file, without the CBR rates, which every device downloads itself) is stored as one file in the hidden app folder of the person's own Google Drive. It doesn't show among their files, and only this app, signed in as them, can read it; the app's author never gets it. Every change is saved there about three seconds later, and opening the app, or returning to it, loads a newer copy. If both the device and Drive changed since the last sync (or on the first sign-in, when both already have data), the page asks which copy to keep. Disconnecting keeps the data in the browser; "Delete data from Google Drive" removes the Drive copy.
+
+Google's sign-in lasts about an hour. When it has expired, the header shows "Sync now": one click renews it (usually without asking anything) and syncs. Changes made meanwhile are kept and uploaded then.
+
+Sync needs a web address, so it isn't available in the archive opened from a file. Export and import still work everywhere, for example to move data from the archive into the web version, which then syncs it.
+
 ## Web version
 
 `.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
 
 The web version is public. It never gets company rates. The pay-scheme defaults come from the repository secret `SCHEME_JSON` (the contents of `private/scheme.json`), which the workflow writes into the site's copy of `salary.js`, so they stay out of git but anyone opening the site can read them. Without the secret the site shows the example values. To set it: `gh secret set SCHEME_JSON < private/scheme.json`.
+
+Google Drive sync needs an OAuth client ID, made once: in the Google Cloud console create a project, enable the Google Drive API, set up the OAuth consent screen (External; add the scope `.../auth/drive.appdata`, which Google treats as non-sensitive, then publish the app so it isn't limited to test users), and create an OAuth client of type "Web application" with the authorized JavaScript origin `https://raynir.github.io` (add `http://localhost:8000` to test locally). Put its client ID into `GOOGLE_CLIENT_ID` in `src/js/gdrive.js`. A client ID isn't a secret: it only works from the listed origins. With it empty, sync is hidden.
 
 ## Development
 
@@ -131,7 +141,7 @@ Markup is in `predictor.html`, styles in `src/styles.css`, code in `src/js/`, on
 - Зарплата: калькулятор зарплаты, описанный ниже
 - История зарплаты: какой была бы зарплата в прошлые месяцы
 - Выплаты: все выплаты за год с датами, отпускными и календарём
-- Настройки и данные: настройки модели, налог, загрузка CSV, перенос данных и описание расчёта
+- Настройки и данные: настройки модели, налог, загрузка CSV, перенос данных и синхронизация через Google Диск и описание расчёта
 
 Открытый раздел запоминается в адресной строке (`predictor.html#salary`), его можно добавить в закладки.
 
@@ -226,11 +236,21 @@ python update_data.py
 
 Формат CSV: `nominal,date,curs,cdx`. Даты в формате `M/D/YYYY` (как в `cbr_usd.csv`), `DD.MM.YYYY` или `YYYY-MM-DD`. Разделитель: запятая или точка с запятой.
 
+## Синхронизация между устройствами
+
+В веб-версии «Настройки и данные» → «Синхронизация через Google Диск» → «Войти через Google» делает данные одинаковыми на всех устройствах, где выполнен вход в тот же аккаунт Google. Данные (те же, что в файле экспорта, без курсов ЦБ, которые каждое устройство скачивает само) хранятся одним файлом в скрытой папке приложения на собственном Google Диске человека. Среди его файлов он не виден, прочитать его может только это приложение от его имени; автор приложения его не получает. Каждое изменение сохраняется туда примерно через три секунды, а при открытии приложения или возврате в него загружается более новая копия. Если с последней синхронизации изменились и устройство, и Диск (или при первом входе, когда данные есть и там и там), страница спрашивает, какую копию оставить. При отключении данные в браузере остаются; «Удалить данные с Google Диска» удаляет копию на Диске.
+
+Вход через Google действует около часа. Когда он истёк, в заголовке появляется «Синхронизировать»: один щелчок обновляет вход (обычно ничего не спрашивая) и синхронизирует. Изменения, сделанные за это время, сохраняются и тогда же загружаются.
+
+Синхронизации нужен веб-адрес, поэтому в архиве, открытом из файла, её нет. Экспорт и импорт работают везде, например чтобы перенести данные из архива в веб-версию, которая затем их синхронизирует.
+
 ## Веб-версия
 
 `.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
 
 Веб-версия публичная. Курсы компании в неё никогда не попадают. Параметры схемы оплаты по умолчанию берутся из секрета репозитория `SCHEME_JSON` (содержимое `private/scheme.json`): workflow подставляет их в копию `salary.js` на сайте, поэтому в git их нет, но любой посетитель сайта может их прочитать. Без секрета на сайте остаются примерные значения. Задать секрет: `gh secret set SCHEME_JSON < private/scheme.json`.
+
+Для синхронизации через Google Диск нужен OAuth client ID, создаётся один раз: в Google Cloud console создайте проект, включите Google Drive API, настройте OAuth consent screen (External; добавьте scope `.../auth/drive.appdata`, который Google считает не чувствительным, затем опубликуйте приложение, чтобы оно не было ограничено тестовыми пользователями) и создайте OAuth client типа «Web application» с authorized JavaScript origin `https://raynir.github.io` (для проверки на своём компьютере добавьте `http://localhost:8000`). Запишите его client ID в `GOOGLE_CLIENT_ID` в `src/js/gdrive.js`. Client ID не секрет: он работает только с указанных адресов. Пока он пустой, синхронизация скрыта.
 
 ## Разработка
 
