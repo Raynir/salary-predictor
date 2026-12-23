@@ -278,6 +278,7 @@ function renderEarnings() {
   $("#erWarn").innerHTML = warn.map((w) => `<p class="note">${w}</p>`).join("");
 
   const sch = earningsSchedule(year);
+  $("#erNext").innerHTML = "";
   const err = sch.err || (net && !br ? "taxBad" : "");
   if (err) {
     $("#erTotal").textContent = "–";
@@ -300,13 +301,15 @@ function renderEarnings() {
   $("#erFacts").innerHTML = [
     done.length ? tr("erPaid", { v: money(sum(done)), n: done.length }) : "",
     left.length ? tr("erLeft", { v: money(sum(left)), n: left.length }) : "",
-    next ? tr("erNext", { d: showDate(next.date), k: payLabel(next), v: money(amt(next)) }) : "",
     cur.isNew && cur.rate ? tr("erRateNow", { m: showMonth(nowYm), r: fmt(cur.rate), src: tr(cur.forecast ? "shForecast" : "erActual"), y: fmt(cur.y, 3) }) : "",
     earnedFact(sch, year, net),
     extraFact(sch, year),
     ui.tax.on && br && rows.length ? tr("erTax", { v: money(rows.reduce((t, x) => t + x.tax, 0)) }) : "",
     !rows.length ? tr("erNoPayments", { y: year }) : "",
   ].filter(Boolean).map((f) => `<li>${f}</li>`).join("");
+
+  $("#erNext").innerHTML = next ? `<div class="hero-label">${tr("erNext", { d: showDate(next.date) })}</div>
+    <div class="hero">${money(amt(next))}</div><div class="range">${payLabel(next)}</div>` : "";
 
   const cols = net ? ["thGross", "thTax", "thNet"] : ["thAmount"];
   const head = ["thDate", "thPayment", "thRateY", ...cols].map((k) => `<th>${tr(k)}</th>`).join("");

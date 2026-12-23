@@ -66,7 +66,9 @@ body {
 .nav-item {
   border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px;
   text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
 }
+.nav-item svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nav-item:hover { background: var(--page); color: var(--ink); }
 .nav-item[aria-current="page"] { background: var(--accent); color: #fff; }
 .sidebar .lang { margin-top: auto; align-self: flex-start; }
@@ -93,6 +95,27 @@ h2 { font-size: 16px; margin: 0 0 12px; font-weight: 600; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 720px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+/* Inputs beside the result and its details; on phones the result comes first, then the inputs, then the details */
+.calc { display: grid; grid-template: "in out" auto "in facts" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+.calc-in { grid-area: in; }
+.calc-out { grid-area: out; }
+.calc-facts { grid-area: facts; }
+@media (max-width: 720px) {
+  .calc { grid-template: "out" auto "in" auto "facts" auto / minmax(0, 1fr); }
+  .calc-in { margin-top: 20px; }
+  .calc-facts { margin-top: 4px; }
+}
+.views { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--grid); }
+.views button {
+  border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-2);
+  font: inherit; font-size: 14px; padding: 8px 10px; cursor: pointer;
+}
+.views button:hover { color: var(--ink); }
+.views button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.toolbar label { margin: 0; }
+.toolbar .taxview { margin-bottom: 0; }
+h2.group { font-size: 13px; color: var(--ink-2); margin: 24px 0 8px; }
 label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
 input, select {
   font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--border);
@@ -100,6 +123,7 @@ input, select {
 }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .field { margin-bottom: 14px; }
+[hidden] { display: none !important; }
 .inline { display: flex; gap: 8px; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; padding: 4px 0; cursor: pointer; text-decoration: underline; }
 .btn { font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--page); color: var(--ink); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
@@ -142,10 +166,7 @@ tr.hl td { color: var(--ink); font-weight: 600; }
 .up { color: var(--good); }
 .down { color: var(--bad); }
 .chart svg.short { height: 260px; }
-.cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
-.cardhead h2 { margin: 6px 0 0; }
 .taxview { margin-bottom: 12px; }
-.cardhead .taxview { margin-bottom: 0; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); cursor: pointer; margin-bottom: 4px; }
 .check input { width: auto; margin: 0; }
 .taxrow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 28px; gap: 8px; align-items: center; max-width: 420px; margin-top: 8px; }
@@ -157,7 +178,6 @@ tr.hl td { color: var(--ink); font-weight: 600; }
 .muted { color: var(--muted); }
 tr.past td { color: var(--ink-2); }
 .files.spaced { margin-top: 16px; }
-h2.spaced { margin-top: 24px; }
 .addrate .field { margin-bottom: 0; flex: 1 1 160px; }
 .addrate select, .addrate input { width: 100%; }
 .erow { display: grid; gap: 8px; align-items: center; margin-top: 8px; }
@@ -214,3 +234,5 @@ h2.spaced { margin-top: 24px; }
 #welcome::backdrop, #syncChoice::backdrop { background: rgba(0,0,0,0.45); }
 #welcome h2, #syncChoice h2 { margin-top: 0; }
 #welcome .row .btn, #syncChoice .row .btn { flex: 1; }
+
+#erWarn .note { margin: 0 0 12px; }

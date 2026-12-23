@@ -144,6 +144,12 @@ $("#holFetch").addEventListener("click", refreshCalendars);
 $("#holTemplate").addEventListener("click", () => downloadText(`holidays-${ui.earn.year}.csv`, holidayTemplate(ui.earn.year)));
 $("#vacTemplate").addEventListener("click", () => downloadText("vacations.csv", vacationTemplate()));
 document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => showSection(b.dataset.nav)));
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => showSection("earnings/" + b.dataset.view)));
+// Links between sections. Some are rendered later, so listen on the page.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-goto]");
+  if (b) showSection(b.dataset.goto);
+});
 $("#exportData").addEventListener("click", exportData);
 $("#importData").addEventListener("click", () => $("#fileImport").click());
 $("#fileImport").addEventListener("change", (e) => {
