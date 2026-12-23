@@ -36,14 +36,8 @@ jobs:
       - name: Rebuild src/data.js
         run: python3 update_data.py
 
-      # Pay-scheme defaults stay out of git. The SCHEME_JSON secret holds private/scheme.json, e.g.
-      # {"fixed": "0.75", "base": "76", ...}; without it the site keeps the example values in salary.js.
       - name: Assemble the site
-        env:
-          SCHEME_JSON: ${{ secrets.SCHEME_JSON }}
-        run: |
-          if [ -n "$SCHEME_JSON" ]; then mkdir -p private && printf '%s' "$SCHEME_JSON" > private/scheme.json; fi
-          python3 make_zip.py --site _site
+        run: python3 make_zip.py --site _site
 
       - name: Check that no company rates are published
         run: |

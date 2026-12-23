@@ -27,12 +27,12 @@ src/js/pwa.js         manifest link, service worker registration, install card: 
 src/js/nav.js         section and view switching (URL hash `section/part` + sp.section), old addresses
 src/js/main.js        event wiring and startup
 data/*.csv            source data: CBR daily rates, company monthly rates (header only in the repo), production calendar (holidays.csv)
-private/              gitignored: real company_rates.csv and scheme.json (pay-scheme defaults), used by make_zip.py
-.github/workflows/pages.yml  on a published release: rebuild src/data.js at the tag, build the site with `make_zip.py --site` (SAL_DEFAULTS from the SCHEME_JSON secret), check no company rates are in it, deploy to GitHub Pages
+private/              gitignored: real company_rates.csv, used by make_zip.py
+.github/workflows/pages.yml  on a published release: rebuild src/data.js at the tag, build the site with `make_zip.py --site`, check no company rates are in it, deploy to GitHub Pages
 src/manifest.webmanifest, src/icons/  web app manifest and icons (icons drawn by tools/make_icons.py)
 sw.js                 service worker, network first with offline fallback; make_zip.py --site fills in VERSION and FILES
 update_data.py        fetches new CBR rates, writes src/data.js, prints a prediction
-make_zip.py           builds dist/*.zip to hand out, filling company rates and SAL_DEFAULTS from private/ (gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (SAL_DEFAULTS only, plus sw.js and privacy.html)
+make_zip.py           builds dist/*.zip to hand out, filling company rates from private/ (gitignored); --with-sources adds data/, update_data.py, README; --site DIR writes the public web copy (no company rates, plus sw.js and privacy.html)
 ```
 
 ## Rules
@@ -49,7 +49,7 @@ make_zip.py           builds dist/*.zip to hand out, filling company rates and S
 - Text from imported files and pasted text goes into the page as text, never as HTML.
 - Google sync and the PWA only work over http(s); on file:// they stay hidden and must not cause console errors. `GOOGLE_CLIENT_ID` in `gdrive.js` is public by design. Keys not worth syncing between devices (re-fetchable caches) go in `SYNC_SKIP`.
 - New files under `src/` need nothing else for offline use: `make_zip.py --site` lists them in `sw.js`.
-- The repo is public. Real company rates and pay-scheme numbers stay in `private/`: `data/company_rates.csv` keeps only its header, `src/data.js` is always built without company rates, and `SAL_DEFAULTS` in `salary.js` holds example values.
+- The repo is public. Real company rates stay in `private/`: `data/company_rates.csv` keeps only its header and `src/data.js` is always built without them. The pay-scheme numbers in `SAL_DEFAULTS` (`salary.js`) are the real ones and may be public; the README's examples use them, so change both together.
 - Keep the README (English and Russian halves) current when behavior changes.
 - Keep `privacy.html` (both languages) true: update it when the app sends data anywhere new or syncs more.
 

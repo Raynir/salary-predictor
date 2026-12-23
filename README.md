@@ -20,14 +20,14 @@ On open, the page fetches any new CBR rates from cbr-xml-daily.ru, a public mirr
 
 ## Calculator
 
-The "Calculator" section estimates pay under the rate-linked scheme. A fixed share of the current salary X is paid as is. The rest is multiplied by Y, which depends on the company rate: Y = 0 at the lower bound, 1 at the base rate, and at most the maximum Y. The scheme's numbers are set in Settings → Pay scheme. The defaults are only an example (fixed share 0.5, lower bound 50 ₽, base 80 ₽, upper bound 100 ₽, maximum Y 2), so enter your own. The rate comes from the Rate section, or you can type your own.
+The "Calculator" section estimates pay under the rate-linked scheme. A fixed share of the current salary X is paid as is. The rest is multiplied by Y, which depends on the company rate: Y = 0 at the lower bound, 1 at the base rate, and at most the maximum Y. The scheme's numbers are set in Settings → Pay scheme. The defaults are the company's scheme: fixed share 0.75, lower bound 56 ₽, base 76 ₽, upper bound 89.3 ₽, maximum Y 1.7. Change them if yours differ. The rate comes from the Rate section, or you can type your own.
 
 There are two ways to get Y between the bounds:
 
-- Two pieces: one straight line from the lower bound to the base, another from the base to the upper bound (100 ₽ → 2). Every bound gives exactly its Y.
-- One line: a single line through the lower bound and the base (1/30 ≈ 0.033 per ruble with the defaults), capped at the maximum Y. The cap of 2 is reached at 110 ₽, so at 100 ₽ Y is 1.667.
+- Two pieces: one straight line from the lower bound to the base, another from the base to the upper bound (89.3 ₽ → 1.7). Every bound gives exactly its Y.
+- One line: a single line through the lower bound and the base (1/20 = 0.05 per ruble with the defaults), capped at the maximum Y. The cap of 1.7 is reached at 90 ₽, so at 89.3 ₽ Y is 1.665.
 
-The "Raise, %" field applies a raise to X before the split. For example, X = 100 000 with a 10% raise gives a base of 110 000, and with the default fixed share of 0.5, at Y ≈ 1.09 the salary is 115 000. The page shows the total change from the original X (+15%) and splits it into the raise (+10%) and the exchange rate (+5%). It also shows the break-even rate, the company rate at which the raised salary equals the current X. With the default settings and a 10% raise that is 74.55 ₽: below it, the rate takes back more than the raise gives. When the rate comes from the forecast, the page says whether the forecast range is above or below this level. Taxes don't move the break-even rate, so it is the same in the gross and net views.
+The "Raise, %" field applies a raise to X before the split. For example, X = 100 000 with a 10% raise gives a base of 110 000, and with the default fixed share of 0.75, at Y ≈ 1.18 the salary is about 115 000. The page shows the total change from the original X (+15%) and splits it into the raise (+10%) and the exchange rate (+5%). It also shows the break-even rate, the company rate at which the raised salary equals the current X. With the default settings and a 10% raise that is 68.73 ₽: below it, the rate takes back more than the raise gives. When the rate comes from the forecast, the page says whether the forecast range is above or below this level. Taxes don't move the break-even rate, so it is the same in the gross and net views.
 
 The "This salary in past months" card shows what a salary of X would have paid in each month that has a company rate under the new system, using that month's actual company rate (the raise is not included). Green bars are months above X, red bars months below. The card also lists the total and average difference over the period.
 
@@ -102,7 +102,7 @@ Then run (Python 3.8+, no packages to install):
 python update_data.py
 ```
 
-The script downloads missing CBR rates from cbr.ru into `data/cbr_usd.csv`, regenerates `src/data.js` from the CSV files in `data/` (so without company rates), and prints the current prediction from `private/company_rates.csv` if it exists. To share, run `python make_zip.py` (`--with-sources` adds `data/`, `update_data.py` and this README for people who want to update the data themselves). The archive it builds embeds the rates from `private/company_rates.csv` in its `src/data.js` and takes the pay-scheme defaults from `private/scheme.json` (for example `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). The repository itself keeps neither.
+The script downloads missing CBR rates from cbr.ru into `data/cbr_usd.csv`, regenerates `src/data.js` from the CSV files in `data/` (so without company rates), and prints the current prediction from `private/company_rates.csv` if it exists. To share, run `python make_zip.py` (`--with-sources` adds `data/`, `update_data.py` and this README for people who want to update the data themselves). The archive it builds embeds the rates from `private/company_rates.csv` in its `src/data.js`. The repository itself doesn't have them.
 
 Options:
 
@@ -130,7 +130,7 @@ The web version can be installed as an app: on Android in Chrome use the "Instal
 
 `.github/workflows/pages.yml` publishes the app to GitHub Pages whenever a GitHub release is published; commits between releases don't go live. It checks out the release tag, runs `update_data.py` to refresh the CBR rates (keeping the committed data if cbr.ru is unreachable), refuses to deploy if `data/company_rates.csv` has rows, and serves `predictor.html` (also as `index.html`) with `src/` and `sw.js`, built by `python make_zip.py --site _site`. To redeploy an older release, run the workflow by hand from the Actions tab and give it the tag. One-time setup: Settings → Pages → Source: GitHub Actions.
 
-The web version is public. It never gets company rates. The pay-scheme defaults come from the repository secret `SCHEME_JSON` (the contents of `private/scheme.json`), which the workflow writes into the site's copy of `salary.js`, so they stay out of git but anyone opening the site can read them. Without the secret the site shows the example values. To set it: `gh secret set SCHEME_JSON < private/scheme.json`.
+The web version is public. It never gets company rates.
 
 Google Drive sync needs an OAuth client ID, made once: in the Google Cloud console create a project, enable the Google Drive API, set up the OAuth consent screen (External; add the scope `.../auth/drive.appdata`, which Google treats as non-sensitive, then publish the app so it isn't limited to test users), and create an OAuth client of type "Web application" with the authorized JavaScript origin `https://raynir.github.io` (add `http://localhost:8000` to test locally). On the Branding page set the home page to `https://raynir.github.io/salary-predictor/`, the privacy policy to `https://raynir.github.io/salary-predictor/privacy.html` (`privacy.html` in the repository; keep it current when the app's data handling changes) and the authorized domain `raynir.github.io`. Put the client ID into `GOOGLE_CLIENT_ID` in `src/js/gdrive.js`. A client ID isn't a secret: it only works from the listed origins. With it empty, sync is hidden.
 
@@ -160,14 +160,14 @@ Markup is in `predictor.html`, styles in `src/styles.css`, code in `src/js/`, on
 
 ## Калькулятор
 
-Раздел «Калькулятор» считает оплату по схеме с привязкой к курсу. Фиксированная доля текущей зарплаты X выплачивается как есть. Остаток умножается на Y, который зависит от курса компании: Y = 0 на нижней границе, 1 на базовом курсе и не больше максимального Y. Параметры схемы задаются в «Настройки» → «Схема оплаты». Значения по умолчанию только пример (фиксированная доля 0,5, нижняя граница 50 ₽, база 80 ₽, верхняя граница 100 ₽, максимальный Y 2), введите свои. Курс берётся из раздела «Курс», можно ввести свой.
+Раздел «Калькулятор» считает оплату по схеме с привязкой к курсу. Фиксированная доля текущей зарплаты X выплачивается как есть. Остаток умножается на Y, который зависит от курса компании: Y = 0 на нижней границе, 1 на базовом курсе и не больше максимального Y. Параметры схемы задаются в «Настройки» → «Схема оплаты». Значения по умолчанию соответствуют схеме компании: фиксированная доля 0,75, нижняя граница 56 ₽, база 76 ₽, верхняя граница 89,3 ₽, максимальный Y 1,7. Измените их, если ваши отличаются. Курс берётся из раздела «Курс», можно ввести свой.
 
 Y между границами считается одним из двух способов:
 
-- Два отрезка: одна прямая от нижней границы до базы, другая от базы до верхней границы (100 ₽ → 2). Каждая граница даёт ровно свой Y.
-- Одна прямая: через нижнюю границу и базу (1/30 ≈ 0,033 за рубль при значениях по умолчанию), с ограничением максимальным Y. Ограничение 2 достигается при 110 ₽, поэтому при 100 ₽ Y равен 1,667.
+- Два отрезка: одна прямая от нижней границы до базы, другая от базы до верхней границы (89,3 ₽ → 1,7). Каждая граница даёт ровно свой Y.
+- Одна прямая: через нижнюю границу и базу (1/20 = 0,05 за рубль при значениях по умолчанию), с ограничением максимальным Y. Ограничение 1,7 достигается при 90 ₽, поэтому при 89,3 ₽ Y равен 1,665.
 
-Поле «Повышение, %» применяет повышение к X до разделения на части. Например, X = 100 000 с повышением на 10% даёт базу 110 000, и при фиксированной доле 0,5 по умолчанию и Y ≈ 1,09 зарплата составит 115 000. Страница показывает общее изменение относительно исходного X (+15%) и раскладывает его на повышение (+10%) и курс (+5%). Ещё она показывает курс безубыточности, то есть курс компании, при котором зарплата с повышением равна текущему X. При настройках по умолчанию и повышении на 10% это 74,55 ₽: ниже этого уровня курс забирает больше, чем даёт повышение. Если курс взят из прогноза, страница пишет, выше или ниже этого уровня диапазон прогноза. Налоги не сдвигают этот курс, поэтому он одинаковый в режимах до и после налога.
+Поле «Повышение, %» применяет повышение к X до разделения на части. Например, X = 100 000 с повышением на 10% даёт базу 110 000, и при фиксированной доле 0,75 по умолчанию и Y ≈ 1,18 зарплата составит около 115 000. Страница показывает общее изменение относительно исходного X (+15%) и раскладывает его на повышение (+10%) и курс (+5%). Ещё она показывает курс безубыточности, то есть курс компании, при котором зарплата с повышением равна текущему X. При настройках по умолчанию и повышении на 10% это 68,73 ₽: ниже этого уровня курс забирает больше, чем даёт повышение. Если курс взят из прогноза, страница пишет, выше или ниже этого уровня диапазон прогноза. Налоги не сдвигают этот курс, поэтому он одинаковый в режимах до и после налога.
 
 Карточка «Эта зарплата в прошлые месяцы» показывает, какой была бы зарплата X в каждом месяце, для которого есть курс компании, по новой системе, по фактическому курсу компании за этот месяц (без повышения). Зелёные столбцы означают месяцы выше X, красные ниже. Там же итоговая и средняя разница за весь период.
 
@@ -242,7 +242,7 @@ Y между границами считается одним из двух сп
 python update_data.py
 ```
 
-Скрипт докачает недостающие курсы с cbr.ru в `data/cbr_usd.csv`, пересоберёт `src/data.js` из CSV-файлов в `data/` (то есть без курсов компании) и выведет текущий прогноз по `private/company_rates.csv`, если он есть. Для раздачи запустите `python make_zip.py` (`--with-sources` добавляет `data/`, `update_data.py` и этот README для тех, кто хочет обновлять данные сам). В собранном архиве `src/data.js` содержит курсы из `private/company_rates.csv`, а параметры схемы по умолчанию берутся из `private/scheme.json` (например `{"fixed": "0.5", "lower": "50", "base": "80", "upper": "100", "yMin": "0", "yMax": "2"}`, with your own numbers). В самом репозитории нет ни того, ни другого.
+Скрипт докачает недостающие курсы с cbr.ru в `data/cbr_usd.csv`, пересоберёт `src/data.js` из CSV-файлов в `data/` (то есть без курсов компании) и выведет текущий прогноз по `private/company_rates.csv`, если он есть. Для раздачи запустите `python make_zip.py` (`--with-sources` добавляет `data/`, `update_data.py` и этот README для тех, кто хочет обновлять данные сам). В собранном архиве `src/data.js` содержит курсы из `private/company_rates.csv`. В самом репозитории их нет.
 
 Параметры:
 
@@ -270,7 +270,7 @@ python update_data.py
 
 `.github/workflows/pages.yml` публикует приложение на GitHub Pages при каждом опубликованном релизе на GitHub; коммиты между релизами на сайт не попадают. Workflow берёт код по тегу релиза, запускает `update_data.py`, чтобы обновить курсы ЦБ (если cbr.ru недоступен, остаются данные из репозитория), отказывается публиковать, если в `data/company_rates.csv` есть строки, и выкладывает `predictor.html` (также как `index.html`) вместе с `src/` и `sw.js`, собранные командой `python make_zip.py --site _site`. Чтобы заново выложить старый релиз, запустите workflow вручную на вкладке Actions и укажите тег. Однократная настройка: Settings → Pages → Source: GitHub Actions.
 
-Веб-версия публичная. Курсы компании в неё никогда не попадают. Параметры схемы оплаты по умолчанию берутся из секрета репозитория `SCHEME_JSON` (содержимое `private/scheme.json`): workflow подставляет их в копию `salary.js` на сайте, поэтому в git их нет, но любой посетитель сайта может их прочитать. Без секрета на сайте остаются примерные значения. Задать секрет: `gh secret set SCHEME_JSON < private/scheme.json`.
+Веб-версия публичная. Курсы компании в неё никогда не попадают.
 
 Для синхронизации через Google Диск нужен OAuth client ID, создаётся один раз: в Google Cloud console создайте проект, включите Google Drive API, настройте OAuth consent screen (External; добавьте scope `.../auth/drive.appdata`, который Google считает не чувствительным, затем опубликуйте приложение, чтобы оно не было ограничено тестовыми пользователями) и создайте OAuth client типа «Web application» с authorized JavaScript origin `https://raynir.github.io` (для проверки на своём компьютере добавьте `http://localhost:8000`). На странице Branding укажите домашнюю страницу `https://raynir.github.io/salary-predictor/`, политику конфиденциальности `https://raynir.github.io/salary-predictor/privacy.html` (`privacy.html` в репозитории; обновляйте его, если меняется обращение приложения с данными) и authorized domain `raynir.github.io`. Запишите client ID в `GOOGLE_CLIENT_ID` в `src/js/gdrive.js`. Client ID не секрет: он работает только с указанных адресов. Пока он пустой, синхронизация скрыта.
 
