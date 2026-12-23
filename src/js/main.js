@@ -15,7 +15,7 @@ $("#reset").addEventListener("click", () => {
   loadData(); fillMonths(); render();
   setStatus(["stEmbedded"]);
 });
-$("#refresh").addEventListener("click", refreshOnline);
+$("#refresh").addEventListener("click", () => refreshOnline());
 $("#crSave").addEventListener("click", () => {
   const ym = $("#crMonth").value, v = num($("#crRate").value);
   if (!ym || !(v > 0)) return setStatus(["stCompanyBad"]);
@@ -123,6 +123,15 @@ $("#erCal").addEventListener("keydown", (e) => {
   e.preventDefault();
   toggleWorkedDay(e.target.closest("[data-date]"));
 });
+/** Phones show one month of the calendar at a time. */
+const stepMonth = (n) => {
+  const m = ui.earn.month + n;
+  if (m < 1 || m > 12) ui.earn.year += n;
+  ui.earn.month = m < 1 ? 12 : m > 12 ? 1 : m;
+  renderEarnings();
+};
+$("#calPrev").addEventListener("click", () => stepMonth(-1));
+$("#calNext").addEventListener("click", () => stepMonth(1));
 $("#erYear").addEventListener("change", (e) => { ui.earn.year = +e.target.value; renderEarnings(); });
 $("#fileVac").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
   const v = parseVacations(text);
@@ -180,5 +189,5 @@ showSection(initialSection());
 store.del("sp.stats"); // left by the removed salary statistics
 initPwa();
 initSync();
-refreshOnline();
+refreshOnline(true);
 askWelcome();

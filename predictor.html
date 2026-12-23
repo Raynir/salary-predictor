@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Company Rate Predictor</title>
 <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
@@ -183,7 +183,7 @@
       </div>
 
       <div data-in-view="calendar">
-        <div class="card">
+        <div class="card" id="calCard">
           <h2 data-t="erCalTitle"></h2>
           <div class="legend sq cal-legend">
             <span class="lg-work" data-t="lgWork"></span>
@@ -196,6 +196,11 @@
           </div>
           <p class="note" id="erStats"></p>
           <p class="note" data-t="calHint"></p>
+          <div class="cal-pager">
+            <button type="button" class="btn" id="calPrev">‹</button>
+            <span id="calCur" aria-live="polite"></span>
+            <button type="button" class="btn" id="calNext">›</button>
+          </div>
           <div class="cal" id="erCal"></div>
         </div>
       </div>
@@ -334,6 +339,14 @@
         </div>
       </div>
 
+      <div class="card phone-only">
+        <h2 data-t="langTitle"></h2>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="ru">Русский</button>
+        </div>
+      </div>
+
       <div class="card" id="syncCard" hidden>
         <h2 data-t="gdTitle"></h2>
         <p class="note"><span data-t="gdNote"></span> <a href="privacy.html" data-t="privacyLink"></a></p>
@@ -354,6 +367,8 @@
     </section>
   </main>
 </div>
+
+<div id="toast" aria-hidden="true" hidden></div>
 
 <dialog id="welcome" aria-labelledby="welcomeTitle" tabindex="-1">
   <h2 id="welcomeTitle" data-t="welcomeTitle"></h2>

@@ -19,7 +19,7 @@ function applyLang() {
   renderSync();
   renderPwa();
   render();
-  setStatus(ui.status || ["stEmbedded"]);
+  setStatus(ui.status || ["stEmbedded"], true);
 }
 
 function fillMonths() {
@@ -125,11 +125,13 @@ function render() {
 }
 
 function renderTable(rows) {
-  const head = ["thMonth", "thCbr", "thDays", "thCompany", "thRatio", "thModel", "thErr"].map((k) => `<th>${tr(k)}</th>`).join("");
+  // Cells marked "opt" are left out on phones
+  const head = ["thMonth", "thCbr", "thDays", "thCompany", "thRatio", "thModel", "thErr"]
+    .map((k) => `<th${k === "thDays" || k === "thRatio" ? ' class="opt"' : ""}>${tr(k)}</th>`).join("");
   const body = [...rows].reverse().map((r) => {
     const err = r.model == null || r.actual == null ? null : r.model - r.actual;
-    return `<tr><td>${showMonth(r.ym)}</td><td>${fmt(r.avg)}</td><td>${r.days}</td><td>${r.actual == null ? "–" : fmt(r.actual)}</td>
-      <td>${r.ratio == null ? "–" : fmt(r.ratio, 4)}</td><td>${r.model == null ? "–" : fmt(r.model)}</td>
+    return `<tr><td>${showMonth(r.ym)}</td><td>${fmt(r.avg)}</td><td class="opt">${r.days}</td><td>${r.actual == null ? "–" : fmt(r.actual)}</td>
+      <td class="opt">${r.ratio == null ? "–" : fmt(r.ratio, 4)}</td><td>${r.model == null ? "–" : fmt(r.model)}</td>
       <td>${err == null ? "–" : (err > 0 ? "+" : "") + fmt(err)}</td></tr>`;
   }).join("");
   $("#table").innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;

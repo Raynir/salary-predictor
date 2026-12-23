@@ -1,9 +1,16 @@
 // ---------- status ----------
-function setStatus(args) {
+let toastTimer = 0;
+/** Show a message in the status line. Unless `quiet`, repeat it at the bottom when the line is scrolled out of view. */
+function setStatus(args, quiet = false) {
   ui.status = args;
   const [key, vars = {}] = args;
   const d = lastCbrDate(), m = lastCompanyMonth();
   $("#status").textContent = tr(key, { d: d ? showDate(d) : "–", m: m ? showMonth(m) : "–", ...vars });
+  const toast = $("#toast");
+  clearTimeout(toastTimer);
+  toast.hidden = quiet || $("#status").getBoundingClientRect().bottom > 0;
+  toast.textContent = $("#status").textContent;
+  if (!toast.hidden) toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
 }
 
 // ---------- online refresh (cbr-xml-daily.ru mirrors CBR with CORS enabled) ----------
@@ -20,11 +27,11 @@ function takeUsd(json, added) {
   if (!S.cbr.has(d)) { S.cbr.set(d, usd.Value / (usd.Nominal || 1)); added[d] = S.cbr.get(d); }
 }
 
-async function refreshOnline() {
-  setStatus(["stChecking"]);
+async function refreshOnline(quiet = false) {
+  setStatus(["stChecking"], quiet);
   const checking = ui.status;
   // Don't overwrite a message the user triggered (e.g. a file load) while we were fetching
-  const finish = (args) => { if (ui.status === checking) setStatus(args); };
+  const finish = (args) => { if (ui.status === checking) setStatus(args, quiet); };
   const added = {};
   try {
     const latestJson = await fetchJson("https://www.cbr-xml-daily.ru/daily_json.js");

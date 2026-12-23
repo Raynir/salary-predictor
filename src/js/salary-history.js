@@ -39,10 +39,11 @@ function renderSalaryHistory(p, x, rate) {
 
   const cls = (d) => (d > 0.5 ? "up" : d < -0.5 ? "down" : "");
   const cols = net ? ["thSalaryGross", "thTax", "thSalaryNet"] : ["thSalary"];
-  const head = ["thMonth", "thCompany", "shY", ...cols, "thDiff"].map((k) => `<th>${tr(k)}</th>`).join("");
+  const opt = new Set(["shY", "thSalaryGross", "thTax"]); // left out on phones
+  const head = ["thMonth", "thCompany", "shY", ...cols, "thDiff"].map((k) => `<th${opt.has(k) ? ' class="opt"' : ""}>${tr(k)}</th>`).join("");
   const body = [...ui.salRows].reverse().map((r) =>
-    `<tr><td>${showMonth(r.ym)}${r.forecast ? ` (${tr("shForecast")})` : ""}</td><td>${fmt(r.rate)}</td><td>${fmt(r.y, 3)}</td>
-      ${net ? `<td>${money(r.gross)}</td><td>${money(r.tax)}</td>` : ""}<td>${money(r.salary)}</td><td class="${cls(r.diff)}">${signed(r.diff, 0)}</td></tr>`).join("");
+    `<tr><td>${showMonth(r.ym)}${r.forecast ? ` (${tr("shForecast")})` : ""}</td><td>${fmt(r.rate)}</td><td class="opt">${fmt(r.y, 3)}</td>
+      ${net ? `<td class="opt">${money(r.gross)}</td><td class="opt">${money(r.tax)}</td>` : ""}<td>${money(r.salary)}</td><td class="${cls(r.diff)}">${signed(r.diff, 0)}</td></tr>`).join("");
   table.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
   drawSalaryChart();
 }
