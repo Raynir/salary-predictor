@@ -202,7 +202,12 @@ loadTax();
 loadCalendar();
 loadEarnings();
 applyLang();
-showSection(initialSection());
+const startAt = initialSection();
+showSection(startAt);
+// Once loaded, the browser scrolls to the element whose id matches the address, and #salary is also a field's id
+if (ANCHORS[OLD_SECTIONS[startAt] || startAt] || document.getElementById(ui.section)) {
+  addEventListener("load", () => requestAnimationFrame(() => { scrollTo(0, 0); showSection(startAt); }), { once: true });
+}
 store.del("sp.stats"); // left by the removed salary statistics
 initPwa();
 initSync();
