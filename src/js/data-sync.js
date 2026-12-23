@@ -1,16 +1,27 @@
 // ---------- status ----------
-let toastTimer = 0;
+/** Messages about the rates themselves: the status line's resting text. Everything else reports an action and goes away. */
+const RATE_STATUS = new Set(["stEmbedded", "stChecking", "stLive", "stUpToDate", "stOffline"]);
+const STATUS_MS = 8000;
+let statusTimer = 0;
+
+/** Back to the state of the rates after an action's message, unless the action is still running. */
+function restStatus() {
+  if (!ui.status || RATE_STATUS.has(ui.status[0]) || ui.status[0] === "stHolChecking") return;
+  setStatus(ui.rateStatus || ["stEmbedded"], true);
+}
+
 /** Show a message in the status line. Unless `quiet`, repeat it at the bottom when the line is scrolled out of view. */
 function setStatus(args, quiet = false) {
   ui.status = args;
   const [key, vars = {}] = args;
+  if (RATE_STATUS.has(key)) ui.rateStatus = args;
   const d = lastCbrDate(), m = lastCompanyMonth();
   $("#status").textContent = tr(key, { d: d ? showDate(d) : "–", m: m ? showMonth(m) : "–", ...vars });
   const toast = $("#toast");
-  clearTimeout(toastTimer);
   toast.hidden = quiet || $("#status").getBoundingClientRect().bottom > 0;
   toast.textContent = $("#status").textContent;
-  if (!toast.hidden) toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { toast.hidden = true; restStatus(); }, STATUS_MS);
 }
 
 // ---------- online refresh (cbr-xml-daily.ru mirrors CBR with CORS enabled) ----------
@@ -31,7 +42,10 @@ async function refreshOnline(quiet = false) {
   setStatus(["stChecking"], quiet);
   const checking = ui.status;
   // Don't overwrite a message the user triggered (e.g. a file load) while we were fetching
-  const finish = (args) => { if (ui.status === checking) setStatus(args, quiet); };
+  const finish = (args) => {
+    ui.rateStatus = args; // shown once that message goes away
+    if (ui.status === checking) setStatus(args, quiet);
+  };
   const added = {};
   try {
     const latestJson = await fetchJson("https://www.cbr-xml-daily.ru/daily_json.js");

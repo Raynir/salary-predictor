@@ -37,6 +37,7 @@ function showSection(address) {
   drawChart();
   drawSalaryChart();
   const anchor = ANCHORS[`${id}/${part}`];
+  if (moved) restStatus(); // a message about the previous section makes no sense here
   if (anchor) document.getElementById(anchor).scrollIntoView();
   else if (moved) scrollTo(0, 0);
 }
