@@ -145,13 +145,9 @@ const stepMonth = (n) => {
 $("#calPrev").addEventListener("click", () => stepMonth(-1));
 $("#calNext").addEventListener("click", () => stepMonth(1));
 $("#erYear").addEventListener("change", (e) => { ui.earn.year = +e.target.value; renderEarnings(); });
-$("#fileVac").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
-  const v = parseVacations(text);
-  if (!v.length) return ["stBadVac", { f }];
-  ui.earn.vacations = v;
-  earnChanged(true);
-  return ["stVacLoaded", { f, n: v.length }];
-}));
+$("#loadTimeOff").addEventListener("click", () => $("#fileVac").click());
+$("#fileVac").addEventListener("change", (e) => readAnyFile(e.target, loadTimeOff));
+$("#importCancel").addEventListener("click", () => $("#importDlg").close());
 $("#fileHol").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
   const h = parseHolidays(text);
   if (!h.years.size) return ["stBadHol", { f }];

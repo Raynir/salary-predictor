@@ -88,11 +88,15 @@ async function readFile(input, apply) {
 }
 
 /** Read a file that isn't a rates CSV; apply(text, fileName) returns the status to show. */
-async function readTextFile(input, apply) {
+const readTextFile = (input, apply) => readAnyFile(input, async (f) => apply(await f.text(), f.name));
+
+/** Hand a picked file to apply(file), which returns the status to show or null for none. */
+async function readAnyFile(input, apply) {
   const f = input.files[0];
   if (!f) return;
   try {
-    setStatus(apply(await f.text(), f.name));
+    const status = await apply(f);
+    if (status) setStatus(status);
   } catch {
     setStatus(["stBadFile", { f: f.name }]);
   } finally {

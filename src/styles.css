@@ -215,11 +215,11 @@ tr.past td { color: var(--ink-2); }
 #erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 220px; }
 .stack { display: grid; gap: 28px; }
 .stack > div { max-width: 640px; }
-#welcome, #syncChoice { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-#welcome:focus, #syncChoice:focus { outline: none; }
-#welcome::backdrop, #syncChoice::backdrop { background: rgba(0,0,0,0.45); }
-#welcome h2, #syncChoice h2 { margin-top: 0; }
-#welcome .row .btn, #syncChoice .row .btn { flex: 1; }
+dialog { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+dialog:focus { outline: none; }
+dialog::backdrop { background: rgba(0,0,0,0.45); }
+dialog h2 { margin-top: 0; }
+dialog .row .btn { flex: 1; }
 
 #erWarn .note { margin: 0 0 12px; }
 .help { font-size: 13px; margin-top: 4px; }
@@ -229,6 +229,8 @@ tr.past td { color: var(--ink-2); }
 #predEmpty p { margin: 8px 0; color: var(--ink-2); }
 .startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; margin-top: 12px; }
 #welcome .lang { display: inline-flex; margin-bottom: 14px; }
+#importList { max-height: 40vh; overflow-y: auto; }
+#importNotes p { margin: 8px 0 0; }
 .phone-only, .cal-pager, .cal-events { display: none; }
 #toast {
   position: fixed; z-index: 4; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; width: fit-content; max-width: 560px;
