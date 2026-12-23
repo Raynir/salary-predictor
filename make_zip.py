@@ -18,6 +18,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -36,26 +37,33 @@ def files(with_sources):
         yield ROOT / "README.md"
 
 
+def with_version(html, version):
+    """Add ?v=<version> to the page's own scripts and styles. GitHub Pages lets browsers reuse a file for 10 minutes,
+    so without it a page from a new release could run with scripts and styles of the previous one."""
+    return re.sub(rb'((?:src|href)="src/[^"?]+\.(?:js|css))"', rb'\1?v=' + version.encode() + b'"', html)
+
+
 def write_site(out):
     """The public web copy: no company rates."""
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} must be empty or not exist.")
+    content = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files(False)}
     digest = hashlib.sha256()
-    cached = ["./", "index.html"]
-    for p in files(False):
-        rel = p.relative_to(ROOT).as_posix()
-        data = p.read_bytes()
+    for rel, data in content.items():
+        digest.update(rel.encode() + b"\0" + data)
+    version = digest.hexdigest()[:12]
+    cached = ["./", "index.html"] + [f"{rel}?v={version}" if rel.endswith((".js", ".css")) else rel for rel in content]
+    content["predictor.html"] = content["index.html"] = with_version(content["predictor.html"], version)
+    # linked from Google's sign-in screen
+    content["privacy.html"] = with_version((ROOT / "privacy.html").read_bytes(), version)
+    for rel, data in content.items():
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
-        digest.update(rel.encode() + b"\0" + data)
-        cached.append(rel)
-    (out / "index.html").write_bytes((ROOT / "predictor.html").read_bytes())
-    (out / "privacy.html").write_bytes((ROOT / "privacy.html").read_bytes())  # linked from Google's sign-in screen
     # The service worker sits at the site root so it controls the whole site. It gets the file list to keep for
     # offline use and a version that changes with any file, so browsers pick up each release.
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    for line, value in (('const VERSION = "dev";', digest.hexdigest()[:12]), ('const FILES = ["./"];', cached)):
+    for line, value in (('const VERSION = "dev";', version), ('const FILES = ["./"];', cached)):
         if sw.count(line) != 1:
             sys.exit(f"sw.js must contain exactly one line {line!r}.")
         sw = sw.replace(line, f"{line.split('=')[0]}= {json.dumps(value)};")

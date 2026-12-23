@@ -43,7 +43,7 @@ function renderSalaryHistory(p, x, rate) {
   const opt = new Set(["shY", "thSalaryGross", "thTax"]); // left out on phones
   const head = ["thMonth", "thCompany", "shY", ...cols, "thDiff"].map((k) => `<th${opt.has(k) ? ' class="opt"' : ""}>${tr(k)}</th>`).join("");
   const body = [...ui.salRows].reverse().map((r) =>
-    `<tr><td>${showMonth(r.ym)}${r.forecast ? ` (${tr("shForecast")})` : ""}</td><td>${fmt(r.rate)}</td><td class="opt">${fmt(r.y, 3)}</td>
+    `<tr><td>${showMonth(r.ym)}${r.forecast ? ` (${tr("shForecast")})` : ""}</td><td>${fmt(r.rate)}</td><td class="opt">${fmt(r.y, 2)}</td>
       ${net ? `<td class="opt">${money(r.gross)}</td><td class="opt">${money(r.tax)}</td>` : ""}<td>${money(r.salary)}</td><td class="${cls(r.diff)}">${signed(r.diff, 0)}</td></tr>`).join("");
   table.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
   drawSalaryChart();
@@ -99,7 +99,7 @@ function drawSalaryChart() {
     const r = rows[i];
     hl.setAttribute("x", x(i) - bw / 2); hl.setAttribute("visibility", "visible");
     tip.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${showMonth(r.ym)}${r.forecast ? ` (${tr("shForecast")})` : ""}</div>` +
-      `<div>${tr("shRate")}: <b>${fmt(r.rate)} ₽</b></div><div>${tr("shY")}: <b>${fmt(r.y, 3)}</b></div>` +
+      `<div>${tr("shRate")}: <b>${fmt(r.rate)} ₽</b></div><div>${tr("shY")}: <b>${fmt(r.y, 2)}</b></div>` +
       (ui.salNet
         ? `<div>${tr("viewGross")}: <b>${money(r.gross)} ₽</b></div><div>${tr("shTax")}: <b>${money(r.tax)} ₽</b></div>` +
           `<div>${tr("viewNet")}: <b>${money(r.salary)} ₽</b></div>`

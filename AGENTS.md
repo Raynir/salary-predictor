@@ -48,7 +48,7 @@ make_zip.py           builds dist/*.zip to hand out, filling company rates from 
 - Phones (up to 720px) get their own layout at the end of `styles.css`: tab bar at the bottom, results before inputs, 44px controls, `.opt` table cells hidden. Anything shown only in a hover title needs another way to see it there.
 - Text from imported files and pasted text goes into the page as text, never as HTML.
 - Google sync and the PWA only work over http(s); on file:// they stay hidden and must not cause console errors. `GOOGLE_CLIENT_ID` in `gdrive.js` is public by design. Keys not worth syncing between devices (re-fetchable caches) go in `SYNC_SKIP`.
-- New files under `src/` need nothing else for offline use: `make_zip.py --site` lists them in `sw.js`.
+- New files under `src/` need nothing else for offline use: `make_zip.py --site` lists them in `sw.js`. It also adds `?v=<version>` to the `src/*.js` and `*.css` links in the web copy's HTML, so a browser never mixes files of two releases; keep those links in the plain `src="src/…"` form.
 - The repo is public. Real company rates stay in `private/`: `data/company_rates.csv` keeps only its header and `src/data.js` is always built without them. The pay-scheme numbers in `SAL_DEFAULTS` (`salary.js`) are the real ones and may be public; the README's examples use them, so change both together.
 - Keep the README (English and Russian halves) current when behavior changes.
 - Keep `privacy.html` (both languages) true: update it when the app sends data anywhere new or syncs more.
