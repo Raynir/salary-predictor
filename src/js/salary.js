@@ -1,6 +1,6 @@
 // ---------- salary ----------
 const SAL_FIELDS = { salary: "#salary", raise: "#salRaise", fixed: "#salFixed", lower: "#salLower", base: "#salBase", upper: "#salUpper", yMin: "#salYMin", yMax: "#salYMax" };
-const SAL_DEFAULTS = { salary: "", raise: "0", fixed: "0.5", lower: "50", base: "80", upper: "100", yMin: "0", yMax: "2", mode: "piecewise" };
+const SAL_DEFAULTS = { salary: "", raise: "0", fixed: "0.75", lower: "56", base: "76", upper: "89.3", yMin: "0", yMax: "1.7", mode: "piecewise" };
 
 function loadSal() {
   const saved = { ...SAL_DEFAULTS, ...(store.get("sp.salary") || {}) };

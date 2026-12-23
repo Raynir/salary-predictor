@@ -14,6 +14,7 @@ function loadEarnings() {
     vacations: rows(saved.vacations, ["from", "to", "kind"]),
     extra: rows(saved.extra, ["date"]),
     year: +todayIso().slice(0, 4),
+    month: +todayIso().slice(5, 7), // the month phones show in the calendar
   };
   ui.earn.periods.forEach((p) => { if (p.system !== "new") p.system = "old"; });
   ui.earn.vacations.forEach((v) => { v.kind = vacKind(v.kind); });
@@ -35,23 +36,6 @@ function earnDate(s) {
 }
 
 const saveEarnings = () => store.set("sp.earnings", { periods: ui.earn.periods, vacations: ui.earn.vacations, extra: ui.earn.extra });
-
-/**
- * Vacation CSV: `start,end[,type]` per line (a single date is a one-day vacation; type `comp` marks compensation).
- * Lines without a date are skipped.
- */
-function parseVacations(text) {
-  const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
-  const out = [];
-  for (const line of lines) {
-    const c = splitRow(line, line.includes(";") ? ";" : line.includes("\t") ? "\t" : ",");
-    const from = earnDate(c[0]);
-    if (!from) continue;
-    const to = earnDate(c[1]) || from;
-    out.push({ from, to: to < from ? from : to, kind: vacKind(c[2]) });
-  }
-  return out;
-}
 
 /** Valid periods sorted by start, and how many rows were skipped. */
 function earnPeriods() {
@@ -277,7 +261,23 @@ function renderEarnings() {
   ].filter(Boolean);
   $("#erWarn").innerHTML = warn.map((w) => `<p class="note">${w}</p>`).join("");
 
+  // Until there is a salary period, the overview only asks for one, starting from the calculator's salary
+  const empty = !earnPeriods().list.length;
+  $("#erStart").hidden = !empty;
+  document.querySelectorAll(".er-full").forEach((el) => { el.hidden = empty; });
+  if (empty && !ui.startEdited) {
+    $("#startSalary").value = $("#salary").value;
+    $("#startFrom").value = `${todayIso().slice(0, 4)}-01-01`;
+  }
+
   const sch = earningsSchedule(year);
+  $("#erNext").innerHTML = "";
+  $("#erNext").hidden = true;
+  const noRate = !sch.err && [...Array(12)].some((_, i) => {
+    const m = sch.month(`${year}-${pad(i + 1)}`);
+    return m.isNew && m.rate == null;
+  });
+  if (noRate) $("#erWarn").innerHTML += `<p class="note">${tr("erNoRate")} <button type="button" class="linkbtn" data-goto="forecast">${tr("erNoRateLink")}</button></p>`;
   const err = sch.err || (net && !br ? "taxBad" : "");
   if (err) {
     $("#erTotal").textContent = "–";
@@ -293,14 +293,16 @@ function renderEarnings() {
   const today = todayIso();
   const sum = (a) => a.reduce((t, x) => t + amt(x), 0);
   const done = rows.filter((x) => x.date <= today), left = rows.filter((x) => x.date > today);
-  const next = sch.payments.find((x) => x.date > today);
+  // Salary is scheduled only through the selected year, so look for the next payment in a schedule that surely reaches it
+  const ahead = earningsSchedule(+today.slice(0, 4) + 1).payments;
+  taxPayments(ahead, br);
+  const next = ahead.find((x) => x.date > today);
   const nowYm = today.slice(0, 7), cur = sch.month(nowYm);
 
   $("#erTotal").textContent = rows.length ? money(sum(rows)) : "–";
   $("#erFacts").innerHTML = [
     done.length ? tr("erPaid", { v: money(sum(done)), n: done.length }) : "",
     left.length ? tr("erLeft", { v: money(sum(left)), n: left.length }) : "",
-    next ? tr("erNext", { d: showDate(next.date), k: payLabel(next), v: money(amt(next)) }) : "",
     cur.isNew && cur.rate ? tr("erRateNow", { m: showMonth(nowYm), r: fmt(cur.rate), src: tr(cur.forecast ? "shForecast" : "erActual"), y: fmt(cur.y, 3) }) : "",
     earnedFact(sch, year, net),
     extraFact(sch, year),
@@ -308,14 +310,20 @@ function renderEarnings() {
     !rows.length ? tr("erNoPayments", { y: year }) : "",
   ].filter(Boolean).map((f) => `<li>${f}</li>`).join("");
 
+  $("#erNext").hidden = !next;
+  $("#erNext").innerHTML = next ? `<div class="hero-label">${tr("erNext", { d: showDate(next.date) })}</div>
+    <div class="hero">${money(amt(next))}</div><div class="range">${payLabel(next)}</div>` : "";
+
   const cols = net ? ["thGross", "thTax", "thNet"] : ["thAmount"];
   const head = ["thDate", "thPayment", "thRateY", ...cols].map((k) => `<th>${tr(k)}</th>`).join("");
   const body = rows.map((x) => {
     const due = x.nominal && x.nominal !== x.date ? ` <span class="muted">(${tr("erDue", { d: showDate(x.nominal) })})</span>` : "";
     const fc = x.forecast ? ` <span class="muted">(${tr("shForecast")})</span>` : "";
-    const rate = x.rate ? `${fmt(x.rate)} (${fmt(x.y, 3)})` : "";
-    const money3 = net ? `<td>${money(x.gross)}</td><td>${money(x.tax)}</td><td>${money(x.net)}</td>` : `<td>${money(x.gross)}</td>`;
-    return `<tr class="${x.date <= today ? "past" : ""}"><td>${showDate(x.date)}${due}</td><td>${payLabel(x)}${fc}</td><td>${rate}</td>${money3}</tr>`;
+    // Phones show a payment as two or three lines instead of a table row, with data-l as the label
+    const cell = (cls, v, l) => `<td class="${cls}"${l ? ` data-l="${tr(l)}"` : ""}>${v}</td>`;
+    const rate = cell("p-rate", x.rate ? `${fmt(x.rate)} (${fmt(x.y, 3)})` : "", "thRateY");
+    const sums = net ? cell("p-more", money(x.gross), "thGross") + cell("p-more", money(x.tax), "thTax") + cell("p-sum", money(x.net)) : cell("p-sum", money(x.gross));
+    return `<tr class="${x.date <= today ? "past" : ""}">${cell("p-date", showDate(x.date) + due)}${cell("p-what", payLabel(x) + fc)}${rate}${sums}</tr>`;
   }).join("");
   $("#erTable").innerHTML = rows.length ? `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>` : "";
   renderCalendars(year, sch);
@@ -452,10 +460,22 @@ function renderCalendars(year, sch) {
       const fc = e.forecast ? ` <span class="muted">(${tr("shForecast")})</span>` : "";
       earnLine = `<div class="cal-earned" title="${parts.join("\n")}">${tr("erMonthEarned", { v: money(e.total) })}${fc}</div>`;
     }
-    html += `<div class="cal-month"><div class="cal-title">${toUTC(ym + "-01").toLocaleDateString(locale(), { timeZone: "UTC", month: "long" })}</div>` +
-      `<div class="cal-grid">${cells}</div><div class="cal-foot">${foot}</div>${earnLine}</div>`;
+    // Phones can't hover over a day to see its payments, so they get a list under the month
+    const events = [...pays].filter(([d]) => d.startsWith(ym)).sort(([a], [b]) => (a < b ? -1 : 1))
+      .flatMap(([d, list]) => list.map((x) => `<li><span>${showDate(d)}: ${payLabel(x)}</span> <b>${money(net ? x.net : x.gross)} ₽</b></li>`)).join("");
+    html += `<div class="cal-month${m === ui.earn.month ? " sel" : ""}"><div class="cal-title">${toUTC(ym + "-01").toLocaleDateString(locale(), { timeZone: "UTC", month: "long" })}</div>` +
+      `<div class="cal-grid">${cells}</div><div class="cal-foot">${foot}</div>${earnLine}${events ? `<ul class="cal-events facts">${events}</ul>` : ""}</div>`;
   }
   $("#erCal").innerHTML = html;
+  $("#calCur").textContent = showMonth(`${year}-${pad(ui.earn.month)}`);
+  const years = [...$("#erYear").options].map((o) => +o.value);
+  for (const [sel, key, off] of [
+    ["#calPrev", "calPrev", ui.earn.month === 1 && !years.includes(year - 1)],
+    ["#calNext", "calNext", ui.earn.month === 12 && !years.includes(year + 1)],
+  ]) {
+    $(sel).disabled = off;
+    $(sel).setAttribute("aria-label", tr(key));
+  }
   $("#erStats").innerHTML = tr("erStats", { y: year, ...st }) + (st.comp ? tr("erStatsComp", { n: st.comp, p: st.compPaid }) : "") +
     (st.xw ? tr("erStatsXw", { n: st.xw }) : "");
 }
@@ -463,25 +483,27 @@ function renderCalendars(year, sch) {
 function renderEarnEditors() {
   const sysOpts = (v) => ["old", "new"].map((s) => `<option value="${s}"${s === v ? " selected" : ""}>${tr(s === "old" ? "sysOld" : "sysNew")}</option>`).join("");
   const remove = (list, i) => `<button type="button" class="linkbtn" data-remove="${i}" data-list="${list}" aria-label="${tr("erRemove")}" title="${tr("erRemove")}">✕</button>`;
+  // On phones the header row is hidden and each field shows its own caption instead
+  const field = (key, html, cls = "") => `<div class="cell${cls ? " " + cls : ""}"><span class="cap" aria-hidden="true">${tr(key)}</span>${html}</div>`;
   $("#erPeriods").innerHTML = `<div class="erow per head"><span>${tr("thFrom")}</span><span>${tr("thMonthly")}</span><span>${tr("thSystem")}</span><span></span></div>` +
     ui.earn.periods.map((x, i) => `<div class="erow per">
-      <input type="date" data-list="periods" data-i="${i}" data-k="from" aria-label="${tr("thFrom")}">
-      <input type="text" inputmode="decimal" autocomplete="off" data-list="periods" data-i="${i}" data-k="salary" aria-label="${tr("thMonthly")}" placeholder="100000">
-      <select data-list="periods" data-i="${i}" data-k="system" aria-label="${tr("thSystem")}">${sysOpts(x.system)}</select>
+      ${field("thFrom", `<input type="date" data-list="periods" data-i="${i}" data-k="from" aria-label="${tr("thFrom")}">`, "first")}
+      ${field("thMonthly", `<input type="text" inputmode="decimal" autocomplete="off" data-list="periods" data-i="${i}" data-k="salary" aria-label="${tr("thMonthly")}" placeholder="100000">`)}
+      ${field("thSystem", `<select data-list="periods" data-i="${i}" data-k="system" aria-label="${tr("thSystem")}">${sysOpts(x.system)}</select>`)}
       ${remove("periods", i)}</div>`).join("");
   const kindOpts = (v) => ["vac", "comp"].map((s) => `<option value="${s}"${s === v ? " selected" : ""}>${tr(s === "vac" ? "vacKindVac" : "vacKindComp")}</option>`).join("");
   $("#erVacs").innerHTML = `<div class="erow vacrow head"><span>${tr("thVacFrom")}</span><span>${tr("thVacTo")}</span><span>${tr("thVacKind")}</span><span>${tr("thVacDays")}</span><span></span></div>` +
     ui.earn.vacations.map((x, i) => `<div class="erow vacrow">
-      <input type="date" data-list="vacations" data-i="${i}" data-k="from" aria-label="${tr("thVacFrom")}">
-      <input type="date" data-list="vacations" data-i="${i}" data-k="to" aria-label="${tr("thVacTo")}">
-      <select data-list="vacations" data-i="${i}" data-k="kind" aria-label="${tr("thVacKind")}">${kindOpts(x.kind)}</select>
-      <span class="vdays" data-days="${i}"></span>
+      ${field("thVacFrom", `<input type="date" data-list="vacations" data-i="${i}" data-k="from" aria-label="${tr("thVacFrom")}">`)}
+      ${field("thVacTo", `<input type="date" data-list="vacations" data-i="${i}" data-k="to" aria-label="${tr("thVacTo")}">`)}
+      ${field("thVacKind", `<select data-list="vacations" data-i="${i}" data-k="kind" aria-label="${tr("thVacKind")}">${kindOpts(x.kind)}</select>`)}
+      ${field("thVacDays", `<span class="vdays" data-days="${i}"></span>`)}
       ${remove("vacations", i)}</div>`).join("");
   $("#erExtra").innerHTML = `<div class="erow xrow head"><span>${tr("thXDate")}</span><span>${tr("thXKind")}</span><span>${tr("thXPay")}</span><span></span></div>` +
     ui.earn.extra.map((x, i) => `<div class="erow xrow">
-      <input type="date" data-list="extra" data-i="${i}" data-k="date" aria-label="${tr("thXDate")}">
-      <span class="xkind" data-xkind="${i}"></span>
-      <span class="vdays" data-xpay="${i}"></span>
+      ${field("thXDate", `<input type="date" data-list="extra" data-i="${i}" data-k="date" aria-label="${tr("thXDate")}">`, "first")}
+      ${field("thXKind", `<span class="xkind" data-xkind="${i}"></span>`)}
+      ${field("thXPay", `<span class="vdays" data-xpay="${i}"></span>`)}
       ${remove("extra", i)}</div>`).join("");
   // Values go in through the DOM so whatever the user typed never gets parsed as HTML
   document.querySelectorAll("#erPeriods input, #erVacs input, #erExtra input").forEach((el) => {

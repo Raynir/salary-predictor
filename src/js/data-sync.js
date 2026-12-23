@@ -1,9 +1,27 @@
 // ---------- status ----------
-function setStatus(args) {
+/** Messages about the rates themselves: the status line's resting text. Everything else reports an action and goes away. */
+const RATE_STATUS = new Set(["stEmbedded", "stChecking", "stLive", "stUpToDate", "stOffline"]);
+const STATUS_MS = 8000;
+let statusTimer = 0;
+
+/** Back to the state of the rates after an action's message, unless the action is still running. */
+function restStatus() {
+  if (!ui.status || RATE_STATUS.has(ui.status[0]) || ui.status[0] === "stHolChecking") return;
+  setStatus(ui.rateStatus || ["stEmbedded"], true);
+}
+
+/** Show a message in the status line. Unless `quiet`, repeat it at the bottom when the line is scrolled out of view. */
+function setStatus(args, quiet = false) {
   ui.status = args;
   const [key, vars = {}] = args;
+  if (RATE_STATUS.has(key)) ui.rateStatus = args;
   const d = lastCbrDate(), m = lastCompanyMonth();
   $("#status").textContent = tr(key, { d: d ? showDate(d) : "–", m: m ? showMonth(m) : "–", ...vars });
+  const toast = $("#toast");
+  toast.hidden = quiet || $("#status").getBoundingClientRect().bottom > 0;
+  toast.textContent = $("#status").textContent;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { toast.hidden = true; restStatus(); }, STATUS_MS);
 }
 
 // ---------- online refresh (cbr-xml-daily.ru mirrors CBR with CORS enabled) ----------
@@ -20,11 +38,14 @@ function takeUsd(json, added) {
   if (!S.cbr.has(d)) { S.cbr.set(d, usd.Value / (usd.Nominal || 1)); added[d] = S.cbr.get(d); }
 }
 
-async function refreshOnline() {
-  setStatus(["stChecking"]);
+async function refreshOnline(quiet = false) {
+  setStatus(["stChecking"], quiet);
   const checking = ui.status;
   // Don't overwrite a message the user triggered (e.g. a file load) while we were fetching
-  const finish = (args) => { if (ui.status === checking) setStatus(args); };
+  const finish = (args) => {
+    ui.rateStatus = args; // shown once that message goes away
+    if (ui.status === checking) setStatus(args, quiet);
+  };
   const added = {};
   try {
     const latestJson = await fetchJson("https://www.cbr-xml-daily.ru/daily_json.js");
@@ -81,11 +102,15 @@ async function readFile(input, apply) {
 }
 
 /** Read a file that isn't a rates CSV; apply(text, fileName) returns the status to show. */
-async function readTextFile(input, apply) {
+const readTextFile = (input, apply) => readAnyFile(input, async (f) => apply(await f.text(), f.name));
+
+/** Hand a picked file to apply(file), which returns the status to show or null for none. */
+async function readAnyFile(input, apply) {
   const f = input.files[0];
   if (!f) return;
   try {
-    setStatus(apply(await f.text(), f.name));
+    const status = await apply(f);
+    if (status) setStatus(status);
   } catch {
     setStatus(["stBadFile", { f: f.name }]);
   } finally {

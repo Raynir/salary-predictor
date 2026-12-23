@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Company Rate Predictor</title>
 <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
@@ -21,11 +21,22 @@
       <p class="sub" data-t="subtitle"></p>
     </div>
     <div class="nav-items">
-      <button type="button" class="nav-item" data-nav="forecast" data-t="navForecast"></button>
-      <button type="button" class="nav-item" data-nav="salary" data-t="navSalary"></button>
-      <button type="button" class="nav-item" data-nav="salary-history" data-t="navSalHistory"></button>
-      <button type="button" class="nav-item" data-nav="earnings" data-t="navEarnings"></button>
-      <button type="button" class="nav-item" data-nav="settings" data-t="navSettings"></button>
+      <button type="button" class="nav-item" data-nav="forecast">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+        <span data-t="navForecast"></span>
+      </button>
+      <button type="button" class="nav-item" data-nav="salary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>
+        <span data-t="navSalary"></span>
+      </button>
+      <button type="button" class="nav-item" data-nav="earnings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg>
+        <span data-t="navEarnings"></span>
+      </button>
+      <button type="button" class="nav-item" data-nav="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>
+        <span data-t="navSettings"></span>
+      </button>
     </div>
     <div class="lang" role="group" aria-label="Language">
       <button type="button" data-lang="en">EN</button>
@@ -40,8 +51,8 @@
     </header>
 
     <section data-section="forecast">
-      <div class="card grid2">
-        <div>
+      <div class="card calc">
+        <div class="calc-in">
           <div class="field">
             <label for="month" data-t="month"></label>
             <select id="month"></select>
@@ -52,13 +63,33 @@
             <button type="button" class="linkbtn" id="useLatest"></button>
           </div>
         </div>
-        <div>
+        <div class="calc-out">
           <div class="hero-label" data-t="predicted"></div>
           <div class="hero" id="pred">–</div>
           <div class="range" id="range"></div>
           <div class="actual" id="actual"></div>
-          <ul class="facts" id="facts"></ul>
+          <div id="predEmpty" hidden>
+            <p data-t="predEmptyText"></p>
+            <div class="row">
+              <button type="button" class="btn primary" id="predLoad" data-t="predLoad"></button>
+              <button type="button" class="btn" id="predType" data-t="predType"></button>
+            </div>
+          </div>
         </div>
+        <ul class="facts calc-facts" id="facts"></ul>
+      </div>
+
+      <div class="card">
+        <h2 data-t="crTitle"></h2>
+        <div class="row addrate">
+          <div class="field"><label for="crMonth" data-t="crMonth"></label><select id="crMonth"></select></div>
+          <div class="field"><label for="crRate" data-t="crRate"></label><input id="crRate" type="text" inputmode="decimal" autocomplete="off" placeholder="82.15"></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="crSave" data-t="crSave"></button>
+          <button type="button" class="btn" id="crExport" data-t="crExport"></button>
+        </div>
+        <p class="note" data-t="crNote"></p>
       </div>
 
       <div class="card">
@@ -71,23 +102,12 @@
         <div class="chart" id="chart"><svg id="svg" role="img"></svg><div class="tip" id="tip"></div></div>
         <p class="note" id="mae"></p>
         <div class="tablewrap"><table id="table"></table></div>
-        <h2 class="spaced" data-t="crTitle"></h2>
-        <div class="row addrate">
-          <div class="field"><label for="crMonth" data-t="crMonth"></label><select id="crMonth"></select></div>
-          <div class="field"><label for="crRate" data-t="crRate"></label><input id="crRate" type="text" inputmode="decimal" autocomplete="off" placeholder="82.15"></div>
-        </div>
-        <div class="row">
-          <button type="button" class="btn" id="crSave" data-t="crSave"></button>
-          <button type="button" class="btn" id="crExport" data-t="crExport"></button>
-        </div>
-        <p class="note" data-t="crNote"></p>
       </div>
     </section>
 
     <section data-section="salary" hidden>
-      <div class="card grid2">
-        <div>
-          <h2 data-t="salTitle"></h2>
+      <div class="card calc">
+        <div class="calc-in">
           <div class="field">
             <label for="salary" data-t="salary"></label>
             <input id="salary" type="text" inputmode="decimal" autocomplete="off" placeholder="100000">
@@ -101,6 +121,158 @@
             <input id="salRate" type="text" inputmode="decimal" autocomplete="off">
             <button type="button" class="linkbtn" id="useSalPred"></button>
           </div>
+          <button type="button" class="linkbtn" data-goto="settings/scheme" data-t="salSchemeLink"></button>
+        </div>
+        <div class="calc-out">
+          <div class="seg taxview" role="group">
+            <button type="button" data-taxview="gross" data-t="viewGross"></button>
+            <button type="button" data-taxview="net" data-t="viewNet"></button>
+          </div>
+          <div class="hero-label" id="salExpected"></div>
+          <div class="hero" id="salOut">–</div>
+          <div class="range" id="salRange"></div>
+        </div>
+        <ul class="facts calc-facts" id="salFacts"></ul>
+      </div>
+
+      <div class="card" id="salHistory">
+        <h2 data-t="shTitle"></h2>
+        <div class="legend sq" id="shLegend">
+          <span style="--c: var(--good)" data-t="shAbove"></span>
+          <span style="--c: var(--bad)" data-t="shBelow"></span>
+          <span class="dash" style="--c: var(--ink-2)" id="shBaseLg"></span>
+        </div>
+        <div class="chart"><svg id="shSvg" class="short" role="img"></svg><div class="tip" id="shTip"></div></div>
+        <p class="note" id="shNote"></p>
+        <div class="tablewrap"><table id="shTable"></table></div>
+      </div>
+    </section>
+
+    <section data-section="earnings" hidden>
+      <div class="views" role="group" id="erViews">
+        <button type="button" data-view="overview" data-t="viewOverview"></button>
+        <button type="button" data-view="calendar" data-t="viewCalendar"></button>
+        <button type="button" data-view="plan" data-t="viewPlan"></button>
+      </div>
+      <div class="toolbar" data-in-view="overview calendar">
+        <div class="inline">
+          <label for="erYear" data-t="erYear"></label>
+          <select id="erYear"></select>
+        </div>
+        <div class="seg taxview" role="group">
+          <button type="button" data-taxview="gross" data-t="viewGross"></button>
+          <button type="button" data-taxview="net" data-t="viewNet"></button>
+        </div>
+      </div>
+      <div id="erWarn"></div>
+
+      <div data-in-view="overview">
+        <form class="card" id="erStart" hidden>
+          <h2 data-t="startTitle"></h2>
+          <p class="note" data-t="startNote"></p>
+          <div class="startgrid">
+            <div class="field"><label for="startSalary" data-t="thMonthly"></label><input id="startSalary" type="text" inputmode="decimal" autocomplete="off" placeholder="100000"></div>
+            <div class="field"><label for="startFrom" data-t="startFrom"></label><input id="startFrom" type="date"></div>
+            <div class="field"><label for="startSystem" data-t="thSystem"></label>
+              <select id="startSystem"><option value="new" data-t="sysNewLong"></option><option value="old" data-t="sysOldLong"></option></select></div>
+          </div>
+          <p class="note bad" id="startBad" aria-live="polite"></p>
+          <div class="row"><button type="submit" class="btn primary" data-t="startGo"></button> <button type="button" class="btn" data-goto="earnings/plan" data-t="startImport"></button></div>
+        </form>
+
+        <div class="card grid2 er-full">
+          <div id="erNext"></div>
+          <div>
+            <div class="hero-label" id="erTotalLabel"></div>
+            <div class="hero" id="erTotal">–</div>
+            <ul class="facts" id="erFacts"></ul>
+          </div>
+        </div>
+
+        <div class="card er-full">
+          <h2 data-t="erPayments"></h2>
+          <div class="tablewrap"><table id="erTable"></table></div>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary data-t="erHowTitle"></summary>
+            <div id="erHow"></div>
+          </details>
+        </div>
+      </div>
+
+      <div data-in-view="calendar">
+        <div class="card" id="calCard">
+          <h2 data-t="erCalTitle"></h2>
+          <div class="legend sq cal-legend">
+            <span class="lg-work" data-t="lgWork"></span>
+            <span class="lg-off" data-t="lgOff"></span>
+            <span class="lg-hol" data-t="lgHol"></span>
+            <span class="lg-vac" data-t="lgVac"></span>
+            <span class="lg-comp" data-t="lgComp"></span>
+            <span class="lg-xw" data-t="lgXwork"></span>
+            <span class="lg-pay" data-t="lgPay"></span>
+          </div>
+          <p class="note" id="erStats"></p>
+          <p class="note" data-t="calHint"></p>
+          <div class="cal-pager">
+            <button type="button" class="btn" id="calPrev">‹</button>
+            <span id="calCur" aria-live="polite"></span>
+            <button type="button" class="btn" id="calNext">›</button>
+          </div>
+          <div class="cal" id="erCal"></div>
+        </div>
+      </div>
+
+      <div data-in-view="plan">
+        <div class="card">
+          <h2 data-t="impTitle"></h2>
+          <p class="note" data-t="impNote"></p>
+          <div class="row">
+            <button type="button" class="btn" id="loadTimeOff" data-t="loadVac"></button>
+            <input id="fileVac" type="file" accept=".csv,.txt,.xlsx" hidden>
+            <button type="button" class="btn" id="pastePay" data-t="pastePay"></button>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div>
+            <h2 data-t="erPeriodsTitle"></h2>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erPeriodsNote"></p></details>
+            <div id="erPeriods"></div>
+            <div class="row"><button type="button" class="btn" id="erAddPeriod" data-t="erAddPeriod"></button></div>
+          </div>
+          <div>
+            <h2 data-t="erVacTitle"></h2>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erVacNote"></p></details>
+            <div id="erVacs"></div>
+            <div class="row"><button type="button" class="btn" id="erAddVac" data-t="erAddVac"></button></div>
+            <details class="help">
+              <summary data-t="vacTemplateTitle"></summary>
+              <p class="note" data-t="vacFileNote"></p>
+              <div class="row"><button type="button" class="btn" id="vacTemplate" data-t="vacTemplate"></button></div>
+            </details>
+          </div>
+          <div>
+            <h2 data-t="erExtraTitle"></h2>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erExtraNote"></p></details>
+            <div id="erExtra"></div>
+            <div class="row"><button type="button" class="btn" id="erAddExtra" data-t="erAddExtra"></button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section data-section="settings" hidden>
+      <h2 class="group" data-t="grpCalc"></h2>
+
+      <div class="card grid2" id="scheme">
+        <div>
+          <h2 data-t="schemeTitle"></h2>
+          <p class="note" data-t="schemeNote"></p>
+        </div>
+        <div>
           <div class="field">
             <label data-t="salMode"></label>
             <div class="seg" role="group">
@@ -118,157 +290,76 @@
           </div>
           <button type="button" class="btn" id="salReset" data-t="salReset"></button>
         </div>
-        <div>
-          <div class="seg taxview" role="group">
-            <button type="button" data-taxview="gross" data-t="viewGross"></button>
-            <button type="button" data-taxview="net" data-t="viewNet"></button>
-          </div>
-          <div class="hero-label" id="salExpected"></div>
-          <div class="hero" id="salOut">–</div>
-          <div class="range" id="salRange"></div>
-          <ul class="facts" id="salFacts"></ul>
-        </div>
         <details class="wide">
           <summary data-t="salHowTitle"></summary>
           <div id="salHow"></div>
         </details>
       </div>
-    </section>
 
-    <section data-section="salary-history" hidden>
       <div class="card">
-        <div class="cardhead">
-          <h2 data-t="shTitle"></h2>
-          <div class="seg taxview" role="group">
-            <button type="button" data-taxview="gross" data-t="viewGross"></button>
-            <button type="button" data-taxview="net" data-t="viewNet"></button>
+        <h2 data-t="taxTitle"></h2>
+        <label class="check"><input type="checkbox" id="taxOn"> <span data-t="taxOn"></span></label>
+        <div id="taxBody">
+          <p class="note" data-t="taxNote"></p>
+          <div id="taxRows"></div>
+          <p class="note bad" id="taxBad" aria-live="polite"></p>
+          <div class="row">
+            <button type="button" class="btn" id="taxAdd" data-t="taxAdd"></button>
+            <button type="button" class="btn" id="taxReset" data-t="taxReset"></button>
           </div>
-        </div>
-        <div class="legend sq" id="shLegend">
-          <span style="--c: var(--good)" data-t="shAbove"></span>
-          <span style="--c: var(--bad)" data-t="shBelow"></span>
-          <span class="dash" style="--c: var(--ink-2)" id="shBaseLg"></span>
-        </div>
-        <div class="chart"><svg id="shSvg" class="short" role="img"></svg><div class="tip" id="shTip"></div></div>
-        <p class="note" id="shNote"></p>
-        <div class="tablewrap"><table id="shTable"></table></div>
-      </div>
-    </section>
-
-    <section data-section="earnings" hidden>
-      <div class="card grid2">
-        <div>
-          <div class="field">
-            <label for="erYear" data-t="erYear"></label>
-            <select id="erYear"></select>
-          </div>
-          <div class="seg taxview" role="group">
-            <button type="button" data-taxview="gross" data-t="viewGross"></button>
-            <button type="button" data-taxview="net" data-t="viewNet"></button>
-          </div>
-          <div id="erWarn"></div>
-        </div>
-        <div>
-          <div class="hero-label" id="erTotalLabel"></div>
-          <div class="hero" id="erTotal">–</div>
-          <ul class="facts" id="erFacts"></ul>
         </div>
       </div>
 
       <div class="card">
-        <h2 data-t="erPayments"></h2>
-        <div class="tablewrap"><table id="erTable"></table></div>
+        <h2 data-t="settings"></h2>
+        <div class="field">
+          <label for="nMonths" data-t="nMonths"></label>
+          <select id="nMonths">
+            <option value="6">6</option>
+            <option value="12" selected>12</option>
+            <option value="24">24</option>
+            <option value="0" data-t="all"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kOverride" data-t="kOverride"></label>
+          <input id="kOverride" type="text" inputmode="decimal" autocomplete="off" placeholder="1.000">
+        </div>
+        <details>
+          <summary data-t="howTitle"></summary>
+          <div id="how"></div>
+        </details>
       </div>
+
+      <h2 class="group" data-t="grpData"></h2>
 
       <div class="card">
-        <h2 data-t="erCalTitle"></h2>
-        <div class="legend sq cal-legend">
-          <span class="lg-work" data-t="lgWork"></span>
-          <span class="lg-off" data-t="lgOff"></span>
-          <span class="lg-hol" data-t="lgHol"></span>
-          <span class="lg-vac" data-t="lgVac"></span>
-          <span class="lg-comp" data-t="lgComp"></span>
-          <span class="lg-xw" data-t="lgXwork"></span>
-          <span class="lg-pay" data-t="lgPay"></span>
+        <h2 data-t="data"></h2>
+        <div class="files">
+          <div><label for="fileCbr" data-t="loadCbr"></label><input id="fileCbr" type="file" accept=".csv,.txt"></div>
+          <div><label for="fileCompany" data-t="loadCompany"></label><input id="fileCompany" type="file" accept=".csv,.txt"></div>
         </div>
-        <p class="note" id="erStats"></p>
-        <p class="note" data-t="calHint"></p>
-        <div class="cal" id="erCal"></div>
+        <div class="row">
+          <button type="button" class="btn" id="refresh" data-t="refresh"></button>
+          <button type="button" class="btn" id="reset" data-t="reset"></button>
+        </div>
       </div>
 
-      <div class="card stack">
-        <div>
-          <h2 data-t="erPeriodsTitle"></h2>
-          <p class="note" data-t="erPeriodsNote"></p>
-          <div id="erPeriods"></div>
-          <div class="row"><button type="button" class="btn" id="erAddPeriod" data-t="erAddPeriod"></button></div>
-        </div>
-        <div>
-          <h2 data-t="erVacTitle"></h2>
-          <p class="note" data-t="erVacNote"></p>
-          <div id="erVacs"></div>
-          <div class="row"><button type="button" class="btn" id="erAddVac" data-t="erAddVac"></button></div>
-          <div class="files spaced">
-            <div><label for="fileVac" data-t="loadVac"></label><input id="fileVac" type="file" accept=".csv,.txt"></div>
-          </div>
-          <p class="note" data-t="vacFileNote"></p>
-          <div class="row"><button type="button" class="btn" id="vacTemplate" data-t="vacTemplate"></button></div>
-        </div>
-        <div>
-          <h2 data-t="erExtraTitle"></h2>
-          <p class="note" data-t="erExtraNote"></p>
-          <div id="erExtra"></div>
-          <div class="row"><button type="button" class="btn" id="erAddExtra" data-t="erAddExtra"></button></div>
-        </div>
-        <div class="wide">
-          <h2 data-t="erHolTitle"></h2>
-          <p class="note" id="erHolNote"></p>
+      <div class="card" id="holidays">
+        <h2 data-t="erHolTitle"></h2>
+        <p class="note" id="erHolNote"></p>
+        <div class="row"><button type="button" class="btn" id="holFetch" data-t="holFetch"></button></div>
+        <details class="help">
+          <summary data-t="fromFile"></summary>
           <div class="files spaced">
             <div><label for="fileHol" data-t="loadHol"></label><input id="fileHol" type="file" accept=".csv,.txt,.xml"></div>
           </div>
           <p class="note" data-t="holFileNote"></p>
           <div class="row">
-            <button type="button" class="btn" id="holFetch" data-t="holFetch"></button>
             <button type="button" class="btn" id="holTemplate"></button>
             <button type="button" class="btn" id="holReset" data-t="holReset"></button>
           </div>
-        </div>
-        <details class="wide">
-          <summary data-t="erHowTitle"></summary>
-          <div id="erHow"></div>
         </details>
-      </div>
-    </section>
-
-    <section data-section="settings" hidden>
-      <div class="card grid2">
-        <div>
-          <h2 data-t="settings"></h2>
-          <div class="field">
-            <label for="nMonths" data-t="nMonths"></label>
-            <select id="nMonths">
-              <option value="6">6</option>
-              <option value="12" selected>12</option>
-              <option value="24">24</option>
-              <option value="0" data-t="all"></option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="kOverride" data-t="kOverride"></label>
-            <input id="kOverride" type="text" inputmode="decimal" autocomplete="off" placeholder="1.000">
-          </div>
-        </div>
-        <div>
-          <h2 data-t="data"></h2>
-          <div class="files">
-            <div><label for="fileCbr" data-t="loadCbr"></label><input id="fileCbr" type="file" accept=".csv,.txt"></div>
-            <div><label for="fileCompany" data-t="loadCompany"></label><input id="fileCompany" type="file" accept=".csv,.txt"></div>
-          </div>
-          <div class="row">
-            <button type="button" class="btn" id="refresh" data-t="refresh"></button>
-            <button type="button" class="btn" id="reset" data-t="reset"></button>
-          </div>
-        </div>
       </div>
 
       <div class="card">
@@ -278,6 +369,14 @@
           <button type="button" class="btn" id="exportData" data-t="exportData"></button>
           <button type="button" class="btn" id="importData" data-t="importData"></button>
           <input id="fileImport" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="card phone-only">
+        <h2 data-t="langTitle"></h2>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="ru">Русский</button>
         </div>
       </div>
 
@@ -298,40 +397,61 @@
         <p class="note" id="appHow"></p>
         <div class="row"><button type="button" class="btn" id="appInstall" data-t="appInstall" hidden></button></div>
       </div>
-
-      <div class="card">
-        <h2 data-t="taxTitle"></h2>
-        <label class="check"><input type="checkbox" id="taxOn"> <span data-t="taxOn"></span></label>
-        <div id="taxBody">
-          <p class="note" data-t="taxNote"></p>
-          <div id="taxRows"></div>
-          <p class="note bad" id="taxBad" aria-live="polite"></p>
-          <div class="row">
-            <button type="button" class="btn" id="taxAdd" data-t="taxAdd"></button>
-            <button type="button" class="btn" id="taxReset" data-t="taxReset"></button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <details>
-          <summary data-t="howTitle"></summary>
-          <div id="how"></div>
-        </details>
-      </div>
     </section>
   </main>
 </div>
 
+<div id="toast" aria-hidden="true" hidden></div>
+
 <dialog id="welcome" aria-labelledby="welcomeTitle" tabindex="-1">
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="ru">Русский</button>
+  </div>
   <h2 id="welcomeTitle" data-t="welcomeTitle"></h2>
-  <p data-t="welcomeText"></p>
-  <p class="note" data-t="welcomeGoogleNote" id="welcomeGoogleNote" hidden></p>
-  <p class="note" data-t="welcomeLater"></p>
+  <ul class="points">
+    <li data-t="welcomeRate"></li>
+    <li data-t="welcomeCalc"></li>
+    <li data-t="welcomePay"></li>
+  </ul>
+  <p class="note" data-t="welcomePrivate"></p>
   <div class="row">
-    <button type="button" class="btn" id="welcomeImport" data-t="welcomeImport"></button>
-    <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
+    <button type="button" class="btn primary" id="welcomeStart" data-t="welcomeStart"></button>
     <button type="button" class="btn" id="welcomeSkip" data-t="welcomeSkip"></button>
+  </div>
+  <details class="help">
+    <summary data-t="welcomeHave"></summary>
+    <p data-t="welcomeText"></p>
+    <p data-t="welcomeGoogleNote" id="welcomeGoogleNote" hidden></p>
+    <div class="row">
+      <button type="button" class="btn" id="welcomeImport" data-t="welcomeImport"></button>
+      <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
+    </div>
+  </details>
+</dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pasteTitle" tabindex="-1">
+  <h2 id="pasteTitle" data-t="pasteTitle"></h2>
+  <p data-t="pasteHow"></p>
+  <textarea id="pasteText" rows="7" spellcheck="false" aria-labelledby="pasteTitle" placeholder="₽1,440,000.00 / year   RUB 120,000/mo   Oct 1, 2025   Oct 31, 2026"></textarea>
+  <p class="note bad" id="pasteBad" aria-live="polite"></p>
+  <details class="help">
+    <summary data-t="pasteShot"></summary>
+    <p data-t="pasteShotHow"></p>
+  </details>
+  <div class="row">
+    <button type="button" class="btn primary" id="pasteGo" data-t="pasteGo"></button>
+    <button type="button" class="btn" id="pasteCancel" data-t="cancel"></button>
+  </div>
+</dialog>
+
+<dialog id="importDlg" aria-labelledby="importTitle" tabindex="-1">
+  <h2 id="importTitle"></h2>
+  <ul class="facts" id="importList"></ul>
+  <div class="note" id="importNotes"></div>
+  <div class="row">
+    <button type="button" class="btn primary" id="importApply" data-t="impApply"></button>
+    <button type="button" class="btn" id="importCancel" data-t="cancel"></button>
   </div>
 </dialog>
 
@@ -359,6 +479,7 @@
 <script src="src/js/salary-history.js"></script>
 <script src="src/js/calendar.js"></script>
 <script src="src/js/earnings.js"></script>
+<script src="src/js/hr-import.js"></script>
 <script src="src/js/data-sync.js"></script>
 <script src="src/js/backup.js"></script>
 <script src="src/js/gdrive.js"></script>

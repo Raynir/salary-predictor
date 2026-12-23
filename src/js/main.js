@@ -15,7 +15,7 @@ $("#reset").addEventListener("click", () => {
   loadData(); fillMonths(); render();
   setStatus(["stEmbedded"]);
 });
-$("#refresh").addEventListener("click", refreshOnline);
+$("#refresh").addEventListener("click", () => refreshOnline());
 $("#crSave").addEventListener("click", () => {
   const ym = $("#crMonth").value, v = num($("#crRate").value);
   if (!ym || !(v > 0)) return setStatus(["stCompanyBad"]);
@@ -91,6 +91,19 @@ const earnInput = (e) => {
     earnChanged(true);
   });
 });
+$("#erStart").addEventListener("input", () => { ui.startEdited = true; $("#startBad").textContent = ""; });
+$("#erStart").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const from = earnDate($("#startFrom").value), salary = $("#startSalary").value.trim();
+  if (!from || !(num(salary) > 0)) { $("#startBad").textContent = tr("startBad"); return; }
+  ui.earn.periods = ui.earn.periods.filter((p) => p.from); // rows added but left without a date
+  ui.earn.periods.push({ from, salary, system: $("#startSystem").value });
+  ui.startEdited = false;
+  earnChanged(true);
+  scrollTo(0, 0);
+});
+$("#predLoad").addEventListener("click", () => $("#fileCompany").click());
+$("#predType").addEventListener("click", () => $("#crRate").focus());
 $("#erAddPeriod").addEventListener("click", () => {
   const last = ui.earn.periods[ui.earn.periods.length - 1];
   ui.earn.periods.push({ from: "", salary: last ? last.salary : "", system: last ? last.system : "new" });
@@ -123,14 +136,27 @@ $("#erCal").addEventListener("keydown", (e) => {
   e.preventDefault();
   toggleWorkedDay(e.target.closest("[data-date]"));
 });
+/** Phones show one month of the calendar at a time. */
+const stepMonth = (n) => {
+  const m = ui.earn.month + n;
+  if (m < 1 || m > 12) ui.earn.year += n;
+  ui.earn.month = m < 1 ? 12 : m > 12 ? 1 : m;
+  renderEarnings();
+};
+$("#calPrev").addEventListener("click", () => stepMonth(-1));
+$("#calNext").addEventListener("click", () => stepMonth(1));
 $("#erYear").addEventListener("change", (e) => { ui.earn.year = +e.target.value; renderEarnings(); });
-$("#fileVac").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
-  const v = parseVacations(text);
-  if (!v.length) return ["stBadVac", { f }];
-  ui.earn.vacations = v;
-  earnChanged(true);
-  return ["stVacLoaded", { f, n: v.length }];
-}));
+$("#loadTimeOff").addEventListener("click", () => $("#fileVac").click());
+$("#fileVac").addEventListener("change", (e) => readAnyFile(e.target, loadTimeOff));
+$("#pastePay").addEventListener("click", openPasteDialog);
+$("#pasteGo").addEventListener("click", readPastedPay);
+$("#pasteCancel").addEventListener("click", () => $("#pasteDlg").close());
+$("#pasteText").addEventListener("input", () => { $("#pasteBad").textContent = ""; });
+$("#pasteText").addEventListener("paste", (e) => {
+  const d = e.clipboardData;
+  if (d && !d.getData("text") && d.files.length) $("#pasteBad").textContent = tr("pasteImage");
+});
+$("#importCancel").addEventListener("click", () => $("#importDlg").close());
 $("#fileHol").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
   const h = parseHolidays(text);
   if (!h.years.size) return ["stBadHol", { f }];
@@ -144,6 +170,12 @@ $("#holFetch").addEventListener("click", refreshCalendars);
 $("#holTemplate").addEventListener("click", () => downloadText(`holidays-${ui.earn.year}.csv`, holidayTemplate(ui.earn.year)));
 $("#vacTemplate").addEventListener("click", () => downloadText("vacations.csv", vacationTemplate()));
 document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => showSection(b.dataset.nav)));
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => showSection("earnings/" + b.dataset.view)));
+// Links between sections. Some are rendered later, so listen on the page.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-goto]");
+  if (b) showSection(b.dataset.goto);
+});
 $("#exportData").addEventListener("click", exportData);
 $("#importData").addEventListener("click", () => $("#fileImport").click());
 $("#fileImport").addEventListener("change", (e) => {
@@ -151,6 +183,7 @@ $("#fileImport").addEventListener("change", (e) => {
   readTextFile(e.target, importData);
 });
 $("#welcomeImport").addEventListener("click", () => $("#fileImport").click());
+$("#welcomeStart").addEventListener("click", () => { $("#welcome").close(); showSection("salary"); $("#salary").focus(); });
 $("#welcomeSkip").addEventListener("click", () => $("#welcome").close());
 $("#welcomeGoogle").addEventListener("click", () => { $("#welcome").close(); connectDrive(); });
 $("#gdConnect").addEventListener("click", connectDrive);
@@ -170,9 +203,21 @@ loadTax();
 loadCalendar();
 loadEarnings();
 applyLang();
-showSection(initialSection());
+const startAt = initialSection();
+showSection(startAt);
+// Once loaded, the browser scrolls to the element whose id matches the address, and #salary is also a field's id
+if (ANCHORS[OLD_SECTIONS[startAt] || startAt] || document.getElementById(ui.section)) {
+  // A slow script can hold "load" back for a while; by then the user may be busy elsewhere
+  let touched = false;
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { touched = true; }, { once: true, passive: true });
+  addEventListener("load", () => requestAnimationFrame(() => {
+    if (touched) return;
+    scrollTo(0, 0);
+    showSection(startAt);
+  }), { once: true });
+}
 store.del("sp.stats"); // left by the removed salary statistics
 initPwa();
 initSync();
-refreshOnline();
+refreshOnline(true);
 askWelcome();

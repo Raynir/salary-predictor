@@ -66,22 +66,13 @@ body {
 .nav-item {
   border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px;
   text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
 }
+.nav-item svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nav-item:hover { background: var(--page); color: var(--ink); }
 .nav-item[aria-current="page"] { background: var(--accent); color: #fff; }
 .sidebar .lang { margin-top: auto; align-self: flex-start; }
 main { flex: 1; min-width: 0; max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
-@media (max-width: 720px) {
-  .app { display: block; }
-  .sidebar {
-    position: sticky; z-index: 3; width: auto; height: auto; flex-direction: row; align-items: center;
-    gap: 8px; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border);
-  }
-  .brand { display: none; }
-  .nav-items { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .nav-item { white-space: nowrap; padding: 6px 10px; font-size: 13px; }
-  .sidebar .lang { margin-top: 0; align-self: center; }
-}
 h1 { font-size: 22px; margin: 0; font-weight: 600; }
 h2 { font-size: 16px; margin: 0 0 12px; font-weight: 600; }
 .sub { color: var(--ink-2); margin: 2px 0 0; }
@@ -93,16 +84,41 @@ h2 { font-size: 16px; margin: 0 0 12px; font-weight: 600; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 720px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+/* Inputs beside the result and its details; on phones the result comes first, then the inputs, then the details */
+.calc { display: grid; grid-template: "in out" auto "in facts" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+.calc-in { grid-area: in; }
+.calc-out { grid-area: out; }
+.calc-facts { grid-area: facts; }
+@media (max-width: 720px) {
+  .calc { grid-template: "out" auto "in" auto "facts" auto / minmax(0, 1fr); }
+  .calc-in { margin-top: 20px; }
+  .calc-facts { margin-top: 4px; }
+}
+.views { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--grid); }
+.views button {
+  border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-2);
+  font: inherit; font-size: 14px; padding: 8px 10px; cursor: pointer;
+}
+.views button:hover { color: var(--ink); }
+.views button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.toolbar label { margin: 0; }
+.toolbar .taxview { margin-bottom: 0; }
+h2.group { font-size: 13px; color: var(--ink-2); margin: 24px 0 8px; }
 label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
-input, select {
+input, select, textarea {
   font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0;
 }
-input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .field { margin-bottom: 14px; }
+[hidden] { display: none !important; }
 .inline { display: flex; gap: 8px; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+.linkbtn:empty { display: none; }
 .btn { font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--page); color: var(--ink); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
 .btn:hover { border-color: var(--accent); }
 .hero-label { color: var(--ink-2); font-size: 13px; }
 .hero { font-size: 52px; font-weight: 600; line-height: 1.1; margin: 4px 0; }
@@ -117,7 +133,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
 .legend span::before { content: ""; display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--c); border-radius: 1px; }
 .chart { position: relative; }
-.chart svg { display: block; width: 100%; height: 300px; }
+.chart svg { display: block; width: 100%; height: 300px; touch-action: pan-y; }
 .tip {
   position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
@@ -142,10 +158,7 @@ tr.hl td { color: var(--ink); font-weight: 600; }
 .up { color: var(--good); }
 .down { color: var(--bad); }
 .chart svg.short { height: 260px; }
-.cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
-.cardhead h2 { margin: 6px 0 0; }
 .taxview { margin-bottom: 12px; }
-.cardhead .taxview { margin-bottom: 0; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); cursor: pointer; margin-bottom: 4px; }
 .check input { width: auto; margin: 0; }
 .taxrow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 28px; gap: 8px; align-items: center; max-width: 420px; margin-top: 8px; }
@@ -157,18 +170,13 @@ tr.hl td { color: var(--ink); font-weight: 600; }
 .muted { color: var(--muted); }
 tr.past td { color: var(--ink-2); }
 .files.spaced { margin-top: 16px; }
-h2.spaced { margin-top: 24px; }
 .addrate .field { margin-bottom: 0; flex: 1 1 160px; }
 .addrate select, .addrate input { width: 100%; }
 .erow { display: grid; gap: 8px; align-items: center; margin-top: 8px; }
 .erow.per { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) 28px; }
 .erow.vacrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 56px 28px; }
-@media (max-width: 720px) {
-  /* The type goes on a second line under the dates so the date fields keep their width */
-  .erow.vacrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px 28px; }
-  .erow.vacrow select { grid-column: 1 / 3; grid-row: 2; }
-  .erow.vacrow.head > span:nth-child(3) { display: none; }
-}
+.erow .cap { display: none; }
+.erow .vdays { display: block; }
 .erow.head { font-size: 13px; color: var(--ink-2); margin-top: 12px; }
 .erow input, .erow select { padding: 6px 8px; }
 .erow .vdays { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
@@ -176,8 +184,6 @@ h2.spaced { margin-top: 24px; }
 .erow .linkbtn:hover { color: var(--bad); }
 .cal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; margin-top: 12px; }
 @media (max-width: 900px) { .cal { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 720px) { .cal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 400px) { .cal { grid-template-columns: minmax(0, 1fr); } }
 .cal-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; text-transform: capitalize; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .cal-wd { color: var(--muted); text-align: center; font-size: 11px; padding-bottom: 2px; }
@@ -206,11 +212,127 @@ h2.spaced { margin-top: 24px; }
 .erow .xkind { color: var(--ink-2); font-size: 14px; }
 .erow .xkind.bad { color: var(--bad); }
 .cal-legend .lg-pay::before { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
-#erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 220px; }
+#erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 170px; }
+#erTable .p-date { white-space: normal; }
+@media (min-width: 721px) { #erTable .p-date { min-width: 120px; } }
+/* In a window too narrow for all columns the amount stays in view */
+#erTable .p-sum, #erTable th:last-child { position: sticky; right: 0; background: var(--surface); }
 .stack { display: grid; gap: 28px; }
 .stack > div { max-width: 640px; }
-#welcome, #syncChoice { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-#welcome:focus, #syncChoice:focus { outline: none; }
-#welcome::backdrop, #syncChoice::backdrop { background: rgba(0,0,0,0.45); }
-#welcome h2, #syncChoice h2 { margin-top: 0; }
-#welcome .row .btn, #syncChoice .row .btn { flex: 1; }
+dialog { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+dialog:focus { outline: none; }
+dialog::backdrop { background: rgba(0,0,0,0.45); }
+dialog h2 { margin-top: 0; }
+dialog .row .btn { flex: 1; }
+
+#erWarn .note { margin: 0 0 12px; }
+.help { font-size: 13px; margin-top: 4px; }
+.help summary { color: var(--ink-2); }
+.points { margin: 0 0 12px; padding-left: 20px; }
+.points li { margin: 6px 0; }
+#predEmpty p { margin: 8px 0; color: var(--ink-2); }
+.startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; margin-top: 12px; }
+#welcome .lang { display: inline-flex; margin-bottom: 14px; }
+textarea { resize: vertical; }
+#erNext[hidden] + div { grid-column: 1 / -1; }
+#importList { max-height: 40vh; overflow-y: auto; }
+#importNotes p { margin: 8px 0 0; }
+.phone-only, .cal-pager, .cal-events { display: none; }
+#toast {
+  position: fixed; z-index: 4; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; width: fit-content; max-width: 560px;
+  padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--page); font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 720px) {
+  .app { display: block; --bar: calc(58px + env(safe-area-inset-bottom)); }
+  main { padding: 16px max(12px, env(safe-area-inset-right)) calc(var(--bar) + 24px) max(12px, env(safe-area-inset-left)); }
+  .phone-only { display: block; }
+
+  /* The sidebar becomes a tab bar at the bottom of the screen; the language switch is in Settings */
+  .sidebar {
+    position: fixed; z-index: 3; top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--bar); overflow: visible;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-right: 0; border-top: 1px solid var(--border);
+  }
+  .brand, .sidebar .lang { display: none; }
+  .nav-items { flex: 1; flex-direction: row; gap: 0; }
+  .nav-item {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 4px 2px; border-radius: 0; font-size: 11px;
+  }
+  .nav-item svg { width: 24px; height: 24px; }
+  .nav-item:hover { background: none; }
+  .nav-item[aria-current="page"] { background: none; color: var(--accent); font-weight: 600; }
+  #toast { bottom: calc(58px + env(safe-area-inset-bottom) + 12px); }
+
+  .card { padding: 16px; margin-bottom: 12px; }
+  .hero { font-size: 44px; }
+  .status { margin: 4px 0 14px; }
+
+  /* 44 px is the usual minimum for a finger. 16 px text keeps iPhones from zooming in on a focused field. */
+  input, select, textarea, .erow input, .erow select { font-size: 16px; min-height: 44px; }
+  .check input { min-height: 0; width: 20px; height: 20px; }
+  .check, .btn, .seg button, .lang button, .views button { min-height: 44px; }
+  .linkbtn { min-height: 44px; text-align: left; }
+  .lang { display: inline-flex; }
+  .lang button { padding: 6px 16px; }
+  .files input[type=file] { padding: 9px 8px; }
+  details summary { padding: 11px 0; }
+  .views { gap: 0; }
+  .views button { flex: 1 1 auto; padding: 8px 6px; }
+  .toolbar { justify-content: space-between; }
+  .taxrow { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 44px; }
+
+  .opt { display: none; }
+  th, td { padding: 8px 4px; }
+  th, td:first-child { white-space: normal; }
+  th { vertical-align: bottom; }
+
+  /* Payments: the name and the amount on the first line, everything else in small print below */
+  #erTable, #erTable tbody { display: block; }
+  #erTable thead { display: none; }
+  #erTable tr { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  #erTable td, #erTable td:nth-child(2) { min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; }
+  #erTable td:not(.p-what, .p-sum) { color: var(--muted); }
+  #erTable .p-date { flex: 0 0 100%; }
+  #erTable .p-what { order: -2; flex: 1 1 60%; font-size: 14px; }
+  #erTable .p-sum { order: -1; font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  #erTable .past .p-sum { color: var(--ink-2); }
+  #erTable [data-l]:empty { display: none; }
+  #erTable [data-l]::before { content: attr(data-l) ": "; }
+
+  /* Rows of salary periods, vacations and worked days: captioned fields, two in a line */
+  .erow.head { display: none; }
+  .erow.per, .erow.vacrow, .erow.xrow {
+    position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 8px; align-items: start;
+    margin-top: 10px; padding: 10px 44px 12px 12px; border: 1px solid var(--border); border-radius: 10px;
+  }
+  .erow .cap { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 3px; }
+  .erow .first { grid-column: 1 / -1; }
+  .erow .vdays { text-align: left; }
+  .erow > .linkbtn { position: absolute; top: 0; right: 0; width: 44px; text-align: center; }
+
+  /* One month at a time, with days large enough to tap */
+  #calCard { display: flex; flex-direction: column; }
+  #calCard > :is(.legend, .note) { order: 1; margin: 12px 0 0; }
+  #calCard > h2 { display: none; }
+  .cal-pager { display: flex; align-items: center; justify-content: space-between; }
+  .cal-pager .btn { width: 48px; font-size: 20px; line-height: 1; }
+  .cal-pager .btn:disabled { opacity: 0.35; }
+  .cal-pager span { font-weight: 600; }
+  .cal { grid-template-columns: minmax(0, 1fr); }
+  .cal-month:not(.sel), .cal-title { display: none; }
+  .cal-grid { gap: 3px; font-size: 15px; }
+  .cal-wd { font-size: 12px; }
+  .cal-d { padding: 0; line-height: 42px; }
+  .cal-foot, .cal-earned { font-size: 14px; }
+  .cal-events { display: block; margin-top: 10px; }
+  .cal-events li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .cal-events b { white-space: nowrap; }
+}
+/* Two date fields side by side need about 300 px */
+@media (max-width: 360px) {
+  .erow.vacrow { grid-template-columns: minmax(0, 1fr); }
+}

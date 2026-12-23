@@ -68,7 +68,7 @@ function importData(text, name) {
   return ["stImported", { f: name }];
 }
 
-/** First visit with nothing saved: offer to import an export or to sign in to Google Drive. */
+/** First visit with nothing saved: say what the app does and offer to enter a salary or bring saved data over. */
 function askWelcome() {
   if (!FIRST_VISIT) return;
   const dlg = $("#welcome");
