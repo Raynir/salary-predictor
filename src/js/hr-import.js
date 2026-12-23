@@ -173,3 +173,67 @@ async function loadTimeOff(file) {
   });
   return null;
 }
+
+// ---------- salary periods from a pasted compensation history ----------
+const MONTH_NAMES = [["jan", "янв"], ["feb", "фев"], ["mar", "мар"], ["apr", "апр"], ["may", "ма[йя]"], ["jun", "июн"], ["jul", "июл"], ["aug", "авг"], ["sep", "сен"], ["oct", "окт"], ["nov", "ноя"], ["dec", "дек"]];
+
+/** Dates in free text as [{d, at}]: "Oct 1, 2025", "1 окт. 2025", 10/01/2025, 01.10.2025, 2025-10-01. */
+function datesIn(text) {
+  const out = [];
+  const month = (s) => MONTH_NAMES.findIndex(([en, ru]) => new RegExp(`^(${en}|${ru})`, "i").test(s)) + 1;
+  const add = (d, at) => { if (earnDate(d)) out.push({ d, at }); };
+  for (const m of text.matchAll(/([a-z]{3,9})\.?\s*(\d{1,2})\s*[,.]\s*(\d{4})/gi)) if (month(m[1])) add(iso(+m[3], month(m[1]), +m[2]), m.index);
+  for (const m of text.matchAll(/(\d{1,2})\s+([a-zа-яё]{3,9})\.?,?\s+(\d{4})/gi)) if (month(m[2])) add(iso(+m[3], month(m[2]), +m[1]), m.index);
+  for (const m of text.matchAll(/\d{1,2}[/.]\d{1,2}[/.]\d{4}|\d{4}-\d{2}-\d{2}/g)) add(parseDate(m[0]) || "", m.index);
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Salary periods from the text of a compensation history table, copied from the page or recognized from a screenshot:
+ *   $15,000.00 / year   RUB 100,000/mo - USD 1,250/mo RUB 50,000 - Fix, 50%   Nov 1, 2026   —
+ *   ₽1,440,000.00 / year   RUB 120,000/mo   Oct 1, 2025   Oct 31, 2026
+ * Text recognition may return the table by columns instead of rows, so amounts and dates are matched by their order.
+ * The ruble amount per month is the salary, or the yearly one ÷ 12 if no monthly amounts are given. A dollar amount or a
+ * fixed share next to it means the new system. Returns periods sorted by date, or null if the text can't be matched up.
+ */
+function parsePayHistory(text) {
+  text = String(text || "").replace(/[\u00a0\u202f\u2009]/g, " ");
+  const amount = (s) => +s.replace(/[.,]\d{2}$/, "").replace(/[\s,.]/g, "");
+  const grab = (re, k) => [...text.matchAll(re)].map((m) => ({ salary: Math.round((amount(m[1] || m[2]) / k) * 100) / 100, at: m.index, end: m.index + m[0].length }))
+    .filter((x) => x.salary > 0);
+  const NUM = "(\\d[\\d ,.]*\\d)", RUB = "(?:RUB|RUR|руб\\.?|₽)";
+  const per = (unit) => new RegExp(`${RUB}\\s*${NUM}\\s*(?:/|per|в)\\s*${unit}|${NUM}\\s*${RUB}\\s*(?:/|per|в)\\s*${unit}`, "gi");
+  let pays = grab(per("(?:mo|мес)"), 1);
+  if (!pays.length) pays = grab(per("(?:y|год)"), 12);
+  const dates = datesIn(text);
+  // In date order the table reads start, end, start, end…; only the current period has no end
+  const sorted = [...dates].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.at - b.at));
+  const starts = new Set(sorted.filter((_, i) => i % 2 === 0));
+  if (!pays.length || starts.size !== pays.length) return null;
+  const from = dates.filter((x) => starts.has(x)).map((x) => x.d);
+  return pays.map((p, i) => {
+    const note = text.slice(p.end, pays[i + 1]?.at ?? text.length);
+    return { from: from[i], salary: String(p.salary), system: /\bUSD\b|\bfix/i.test(note) ? "new" : "old" };
+  }).sort((a, b) => (a.from < b.from ? -1 : 1));
+}
+
+function openPasteDialog() {
+  $("#pasteText").value = "";
+  $("#pasteBad").textContent = "";
+  $("#pasteDlg").showModal();
+  $("#pasteText").focus();
+}
+
+function readPastedPay() {
+  const periods = parsePayHistory($("#pasteText").value);
+  if (!periods) { $("#pasteBad").textContent = tr("pasteBad"); return; }
+  $("#pasteDlg").close();
+  previewImport(tr("impPay"), periods.map((p) => tr("impPayRow", { d: showDate(p.from), v: fmt(+p.salary, +p.salary % 1 ? 2 : 0), s: tr(p.system === "new" ? "sysNewLong" : "sysOldLong") })), [
+    tr("impPayCheck"),
+    ui.earn.periods.length ? tr("impReplacePay", { n: ui.earn.periods.length }) : "",
+  ], () => {
+    ui.earn.periods = periods;
+    earnChanged(true);
+    setStatus(["stPayLoaded", { n: periods.length }]);
+  });
+}

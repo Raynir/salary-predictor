@@ -177,7 +177,7 @@
               <select id="startSystem"><option value="new" data-t="sysNewLong"></option><option value="old" data-t="sysOldLong"></option></select></div>
           </div>
           <p class="note bad" id="startBad" aria-live="polite"></p>
-          <div class="row"><button type="submit" class="btn primary" data-t="startGo"></button></div>
+          <div class="row"><button type="submit" class="btn primary" data-t="startGo"></button> <button type="button" class="btn" data-goto="earnings/plan" data-t="startImport"></button></div>
         </form>
 
         <div class="card grid2 er-full">
@@ -232,6 +232,7 @@
           <div class="row">
             <button type="button" class="btn" id="loadTimeOff" data-t="loadVac"></button>
             <input id="fileVac" type="file" accept=".csv,.txt,.xlsx" hidden>
+            <button type="button" class="btn" id="pastePay" data-t="pastePay"></button>
           </div>
         </div>
 
@@ -427,6 +428,21 @@
       <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
     </div>
   </details>
+</dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pasteTitle" tabindex="-1">
+  <h2 id="pasteTitle" data-t="pasteTitle"></h2>
+  <p data-t="pasteHow"></p>
+  <textarea id="pasteText" rows="7" spellcheck="false" aria-labelledby="pasteTitle" placeholder="₽1,440,000.00 / year   RUB 120,000/mo   Oct 1, 2025   Oct 31, 2026"></textarea>
+  <p class="note bad" id="pasteBad" aria-live="polite"></p>
+  <details class="help">
+    <summary data-t="pasteShot"></summary>
+    <p data-t="pasteShotHow"></p>
+  </details>
+  <div class="row">
+    <button type="button" class="btn primary" id="pasteGo" data-t="pasteGo"></button>
+    <button type="button" class="btn" id="pasteCancel" data-t="cancel"></button>
+  </div>
 </dialog>
 
 <dialog id="importDlg" aria-labelledby="importTitle" tabindex="-1">

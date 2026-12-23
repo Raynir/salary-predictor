@@ -147,6 +147,14 @@ $("#calNext").addEventListener("click", () => stepMonth(1));
 $("#erYear").addEventListener("change", (e) => { ui.earn.year = +e.target.value; renderEarnings(); });
 $("#loadTimeOff").addEventListener("click", () => $("#fileVac").click());
 $("#fileVac").addEventListener("change", (e) => readAnyFile(e.target, loadTimeOff));
+$("#pastePay").addEventListener("click", openPasteDialog);
+$("#pasteGo").addEventListener("click", readPastedPay);
+$("#pasteCancel").addEventListener("click", () => $("#pasteDlg").close());
+$("#pasteText").addEventListener("input", () => { $("#pasteBad").textContent = ""; });
+$("#pasteText").addEventListener("paste", (e) => {
+  const d = e.clipboardData;
+  if (d && !d.getData("text") && d.files.length) $("#pasteBad").textContent = tr("pasteImage");
+});
 $("#importCancel").addEventListener("click", () => $("#importDlg").close());
 $("#fileHol").addEventListener("change", (e) => readTextFile(e.target, (text, f) => {
   const h = parseHolidays(text);
