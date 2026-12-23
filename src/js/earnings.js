@@ -303,7 +303,7 @@ function renderEarnings() {
   $("#erFacts").innerHTML = [
     done.length ? tr("erPaid", { v: money(sum(done)), n: done.length }) : "",
     left.length ? tr("erLeft", { v: money(sum(left)), n: left.length }) : "",
-    cur.isNew && cur.rate ? tr("erRateNow", { m: showMonth(nowYm), r: fmt(cur.rate), src: tr(cur.forecast ? "shForecast" : "erActual"), y: fmt(cur.y, 3) }) : "",
+    cur.isNew && cur.rate ? tr("erRateNow", { m: showMonth(nowYm), r: fmt(cur.rate), src: tr(cur.forecast ? "shForecast" : "erActual"), y: fmt(cur.y, 2) }) : "",
     earnedFact(sch, year, net),
     extraFact(sch, year),
     ui.tax.on && br && rows.length ? tr("erTax", { v: money(rows.reduce((t, x) => t + x.tax, 0)) }) : "",
@@ -321,7 +321,7 @@ function renderEarnings() {
     const fc = x.forecast ? ` <span class="muted">(${tr("shForecast")})</span>` : "";
     // Phones show a payment as two or three lines instead of a table row, with data-l as the label
     const cell = (cls, v, l) => `<td class="${cls}"${l ? ` data-l="${tr(l)}"` : ""}>${v}</td>`;
-    const rate = cell("p-rate", x.rate ? `${fmt(x.rate)} (${fmt(x.y, 3)})` : "", "thRateY");
+    const rate = cell("p-rate", x.rate ? `${fmt(x.rate)} (${fmt(x.y, 2)})` : "", "thRateY");
     const sums = net ? cell("p-more", money(x.gross), "thGross") + cell("p-more", money(x.tax), "thTax") + cell("p-sum", money(x.net)) : cell("p-sum", money(x.gross));
     return `<tr class="${x.date <= today ? "past" : ""}">${cell("p-date", showDate(x.date) + due)}${cell("p-what", payLabel(x) + fc)}${rate}${sums}</tr>`;
   }).join("");

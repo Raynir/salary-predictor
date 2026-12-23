@@ -25,9 +25,11 @@ The "Calculator" section estimates pay under the rate-linked scheme. A fixed sha
 There are two ways to get Y between the bounds:
 
 - Two pieces: one straight line from the lower bound to the base, another from the base to the upper bound (89.3 ₽ → 1.7). Every bound gives exactly its Y.
-- One line: a single line through the lower bound and the base (1/20 = 0.05 per ruble with the defaults), capped at the maximum Y. The cap of 1.7 is reached at 90 ₽, so at 89.3 ₽ Y is 1.665.
+- One line: a single line through the lower bound and the base (1/20 = 0.05 per ruble with the defaults), capped at the maximum Y. The cap of 1.7 is reached at 90 ₽, so at 89.3 ₽ Y is 1.67.
 
-The "Raise, %" field applies a raise to X before the split. For example, X = 100 000 with a 10% raise gives a base of 110 000, and with the default fixed share of 0.75, at Y ≈ 1.18 the salary is about 115 000. The page shows the total change from the original X (+15%) and splits it into the raise (+10%) and the exchange rate (+5%). It also shows the break-even rate, the company rate at which the raised salary equals the current X. With the default settings and a 10% raise that is 68.73 ₽: below it, the rate takes back more than the raise gives. When the rate comes from the forecast, the page says whether the forecast range is above or below this level. Taxes don't move the break-even rate, so it is the same in the gross and net views.
+Y is rounded to hundredths, as in the company's actual payments: at 80.95 ₽ it is 1.26, not 1.2605.
+
+The "Raise, %" field applies a raise to X before the split. For example, X = 100 000 with a 10% raise gives a base of 110 000, and with the default fixed share of 0.75, at Y ≈ 1.18 the salary is about 115 000. The page shows the total change from the original X (+15%) and splits it into the raise (+10%) and the exchange rate (+5%). It also shows the break-even rate, the lowest company rate at which the raised salary is not below the current X. With the default settings and a 10% raise that is 68.70 ₽: below it, the rate takes back more than the raise gives. When the rate comes from the forecast, the page says whether the forecast range is above or below this level. Taxes don't move the break-even rate, so it is the same in the gross and net views.
 
 The "This salary in past months" card shows what a salary of X would have paid in each month that has a company rate under the new system, using that month's actual company rate (the raise is not included). Green bars are months above X, red bars months below. The card also lists the total and average difference over the period.
 
@@ -165,9 +167,11 @@ Markup is in `predictor.html`, styles in `src/styles.css`, code in `src/js/`, on
 Y между границами считается одним из двух способов:
 
 - Два отрезка: одна прямая от нижней границы до базы, другая от базы до верхней границы (89,3 ₽ → 1,7). Каждая граница даёт ровно свой Y.
-- Одна прямая: через нижнюю границу и базу (1/20 = 0,05 за рубль при значениях по умолчанию), с ограничением максимальным Y. Ограничение 1,7 достигается при 90 ₽, поэтому при 89,3 ₽ Y равен 1,665.
+- Одна прямая: через нижнюю границу и базу (1/20 = 0,05 за рубль при значениях по умолчанию), с ограничением максимальным Y. Ограничение 1,7 достигается при 90 ₽, поэтому при 89,3 ₽ Y равен 1,67.
 
-Поле «Повышение, %» применяет повышение к X до разделения на части. Например, X = 100 000 с повышением на 10% даёт базу 110 000, и при фиксированной доле 0,75 по умолчанию и Y ≈ 1,18 зарплата составит около 115 000. Страница показывает общее изменение относительно исходного X (+15%) и раскладывает его на повышение (+10%) и курс (+5%). Ещё она показывает курс безубыточности, то есть курс компании, при котором зарплата с повышением равна текущему X. При настройках по умолчанию и повышении на 10% это 68,73 ₽: ниже этого уровня курс забирает больше, чем даёт повышение. Если курс взят из прогноза, страница пишет, выше или ниже этого уровня диапазон прогноза. Налоги не сдвигают этот курс, поэтому он одинаковый в режимах до и после налога.
+Y округляется до сотых, как в реальных выплатах компании: при 80,95 ₽ это 1,26, а не 1,2605.
+
+Поле «Повышение, %» применяет повышение к X до разделения на части. Например, X = 100 000 с повышением на 10% даёт базу 110 000, и при фиксированной доле 0,75 по умолчанию и Y ≈ 1,18 зарплата составит около 115 000. Страница показывает общее изменение относительно исходного X (+15%) и раскладывает его на повышение (+10%) и курс (+5%). Ещё она показывает курс безубыточности, то есть самый низкий курс компании, при котором зарплата с повышением не ниже текущего X. При настройках по умолчанию и повышении на 10% это 68,70 ₽: ниже этого уровня курс забирает больше, чем даёт повышение. Если курс взят из прогноза, страница пишет, выше или ниже этого уровня диапазон прогноза. Налоги не сдвигают этот курс, поэтому он одинаковый в режимах до и после налога.
 
 Карточка «Эта зарплата в прошлые месяцы» показывает, какой была бы зарплата X в каждом месяце, для которого есть курс компании, по новой системе, по фактическому курсу компании за этот месяц (без повышения). Зелёные столбцы означают месяцы выше X, красные ниже. Там же итоговая и средняя разница за весь период.
 

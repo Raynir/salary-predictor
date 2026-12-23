@@ -28,30 +28,34 @@ const lineSlope = (p) => (1 - p.yMin) / (p.base - p.lower);
 /** Rate at which the one-line formula reaches yMax (Infinity if the line is flat). */
 const lineCap = (p) => (lineSlope(p) > 0 ? p.base + (p.yMax - 1) / lineSlope(p) : Infinity);
 
+/** The company rounds Y to hundredths: actual payments match 1.26, not 1.2605. 1e-9 keeps exact halves like 1.005 going up. */
+const roundY = (y) => Math.round(y * 100 + 1e-9) / 100;
+
 function multiplier(r, p, mode = p.mode) {
   let y;
   if (mode === "line") y = 1 + lineSlope(p) * (r - p.base);
   else if (r <= p.base) y = 1 - ((1 - p.yMin) * (p.base - r)) / (p.base - p.lower);
   else y = 1 + ((p.yMax - 1) * (r - p.base)) / (p.upper - p.base);
-  return Math.min(p.yMax, Math.max(p.yMin, y));
+  return Math.min(p.yMax, Math.max(p.yMin, roundY(y)));
 }
 
-/** Inverse of multiplier(): the rate at which Y equals y, or null if no rate gives it. */
+/** Rate at which Y before rounding equals y, or null if no rate gives it. */
 function rateForMultiplier(y, p) {
-  if (y < p.yMin || y > p.yMax) return null;
   if (p.mode === "line") return lineSlope(p) > 0 ? p.base + (y - 1) / lineSlope(p) : null;
   if (y === 1) return p.base;
   if (y < 1) return p.yMin < 1 ? p.base - ((1 - y) * (p.base - p.lower)) / (1 - p.yMin) : null;
   return p.yMax > 1 ? p.base + ((y - 1) * (p.upper - p.base)) / (p.yMax - 1) : null;
 }
 
-/** Rate at which the raised salary equals the current one: {r}, {always} (any rate) or {never}. */
+/** Lowest rate, to the kopeck, at which the raised salary is not below the current one: {r}, {always} (any rate) or {never}. */
 function breakEvenRate(raise, p) {
   if (p.fixed >= 1) return raise > 0 ? { always: true } : { never: true };
   const y = (1 / (1 + raise / 100) - p.fixed) / (1 - p.fixed);
   if (y <= p.yMin) return { always: true };
-  const r = rateForMultiplier(y, p);
-  return r === null ? { never: true } : { r };
+  if (y > p.yMax) return { never: true };
+  // Y moves in steps of 0.01, so find where it first rounds to the step that is enough
+  const r = rateForMultiplier(Math.ceil(y * 100 - 1e-9) / 100 - 0.005, p);
+  return r === null ? { never: true } : { r: Math.ceil(r * 100 - 1e-6) / 100 };
 }
 
 function salaryAt(x, r, p) {
@@ -68,7 +72,7 @@ function renderSalaryHow(p, x) {
   const vars = {
     yMin: fmt(p.yMin, 2), yMax: fmt(p.yMax, 2), l: fmt(p.lower, 2), b: fmt(p.base, 2), u: fmt(p.upper, 2),
     s1: fmt(lineSlope(p), 4), s2: fmt((p.yMax - 1) / (p.upper - p.base), 4),
-    cap: Number.isFinite(cap) ? fmt(cap, 2) : "∞", yu: fmt(multiplier(p.upper, p, "line"), 3),
+    cap: Number.isFinite(cap) ? fmt(cap, 2) : "∞", yu: fmt(multiplier(p.upper, p, "line"), 2),
   };
   const rates = [p.lower - 5, p.lower, (p.lower + p.base) / 2, p.base, (p.base + p.upper) / 2, p.upper, p.upper + 5];
   if (Number.isFinite(cap) && cap > p.base && cap < p.upper + 5) rates.push(cap);
@@ -77,7 +81,7 @@ function renderSalaryHow(p, x) {
   const body = uniq.map((r) => {
     const sal = x ? `<td>${money(salaryAt(x, r, p).total)}</td>` : "";
     const hl = [p.lower, p.base, p.upper].includes(r) ? ' class="hl"' : "";
-    return `<tr${hl}><td>${fmt(r, 2)}</td><td>${fmt(multiplier(r, p, "piecewise"), 3)}</td><td>${fmt(multiplier(r, p, "line"), 3)}</td>${sal}</tr>`;
+    return `<tr${hl}><td>${fmt(r, 2)}</td><td>${fmt(multiplier(r, p, "piecewise"), 2)}</td><td>${fmt(multiplier(r, p, "line"), 2)}</td>${sal}</tr>`;
   }).join("");
   $("#salHow").innerHTML = tr("salHowPiece", vars) + tr("salHowLine", vars) +
     tr("salHowEx", { x: x ? tr("salHowExX", { x: money(x) }) : "" }) +
@@ -140,7 +144,7 @@ function renderSalary(pred) {
     net ? tr("salGrossFact", { v: money(s.total) }) : "",
     net ? tr("salTaxFact", { v: money(tax), p: fmt((tax / s.total) * 100, 1) }) : "",
     net && ytd ? tr("salYtdFact", { v: money(ytd) }) : "",
-    tr("salY", { r: fmt(r), y: fmt(s.y, 3) }),
+    tr("salY", { r: fmt(r), y: fmt(s.y, 2) }),
     tr("salFixedPart", { p: fmt(p.fixed * 100, 0), of, v: money(s.fixed) }),
     tr("salVarPart", { p: fmt((1 - p.fixed) * 100, 0), of, v: money(s.variable) }),
     tr("salDiff", { d: signed(total - ref, 0), pc: pct(total - ref) }),
