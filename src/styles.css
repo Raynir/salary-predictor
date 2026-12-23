@@ -212,7 +212,11 @@ tr.past td { color: var(--ink-2); }
 .erow .xkind { color: var(--ink-2); font-size: 14px; }
 .erow .xkind.bad { color: var(--bad); }
 .cal-legend .lg-pay::before { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
-#erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 220px; }
+#erTable th:nth-child(2), #erTable td:nth-child(2) { text-align: left; white-space: normal; min-width: 170px; }
+#erTable .p-date { white-space: normal; }
+@media (min-width: 721px) { #erTable .p-date { min-width: 120px; } }
+/* In a window too narrow for all columns the amount stays in view */
+#erTable .p-sum, #erTable th:last-child { position: sticky; right: 0; background: var(--surface); }
 .stack { display: grid; gap: 28px; }
 .stack > div { max-width: 640px; }
 dialog { width: min(520px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
@@ -230,6 +234,7 @@ dialog .row .btn { flex: 1; }
 .startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; margin-top: 12px; }
 #welcome .lang { display: inline-flex; margin-bottom: 14px; }
 textarea { resize: vertical; }
+#erNext[hidden] + div { grid-column: 1 / -1; }
 #importList { max-height: 40vh; overflow-y: auto; }
 #importNotes p { margin: 8px 0 0; }
 .phone-only, .cal-pager, .cal-events { display: none; }

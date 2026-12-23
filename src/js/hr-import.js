@@ -79,8 +79,10 @@ function tableDate(s, dmy) {
 
 /** What an event type means here, or null if the app has nothing like it. */
 function timeOffKind(type) {
-  if (/unpaid|без\s+(сохранения|оплаты)|неоплач/i.test(type)) return null;
-  if (/compensation|компенсац/i.test(type)) return "comp";
+  if (/unpaid|not paid|без\s+(сохранения|оплаты|содержания)|неоплач|за\s+сво[йи]/i.test(type)) return null;
+  if (/non-?\s*work|нерабоч/i.test(type)) return null;
+  // Only vacation compensation: there are others, such as for sports
+  if (/^\s*(compensation|компенсация)\s*$|(vacation|leave|отпуск).*(compensation|компенсац)|(compensation|компенсац).*(vacation|leave|отпуск)/i.test(type)) return "comp";
   if (/work(ing|ed)?\s*day|рабоч|отработ/i.test(type)) return "work";
   if (/vacation|annual leave|отпуск/i.test(type)) return "vac";
   return null;
@@ -88,38 +90,58 @@ function timeOffKind(type) {
 
 /**
  * Time off from a table's rows, or null if it has no header with a type, a first and a last day.
- * Returns {vacations: [{from, to, kind}], extra: [{date}], skipped: Map(type → count), refused, bad, people}.
+ * Returns {vacations: [{from, to, kind, type}], extra: [{date, type}], skipped: Map(type → count), refused, bad, people,
+ * order: "mdy" / "dmy" if the file's slashed dates can be read both ways, template: the app's own vacation list}.
  */
 function parseTimeOff(rows) {
   const find = (r, re) => r.findIndex((c) => re.test(c));
   let head = -1, iType, iFrom, iTo;
   for (let i = 0; i < Math.min(rows.length, 20) && head < 0; i++) {
     iType = find(rows[i], /^((event|leave|request|absence)\s+)?type$|^тип/i);
-    iFrom = find(rows[i], /^(from|start(\s+date)?|с|начало|дата начала)$/i);
-    iTo = find(rows[i], /^(until|to|end(\s+date)?|по|окончание|конец|дата окончания)$/i);
+    iFrom = find(rows[i], /^((date )?from|start(\s+date)?|first[ _]day|с|начало|дата начала|первый день)$/i);
+    iTo = find(rows[i], /^(until|(date )?to|end(\s+date)?|last[ _]day|по|окончание|конец|дата окончания|последний день)$/i);
     if (iType >= 0 && iFrom >= 0 && iTo >= 0) head = i;
   }
   if (head < 0) return null;
-  const iWho = find(rows[head], /^(employee|name|сотрудник)/i), iState = find(rows[head], /approv|status|state|соглас|статус/i);
+  const iWho = find(rows[head], /^(employee|name|сотрудник)/i);
+  // Several columns may tell: "Status", or "Approvers" with each one's answer
+  const states = rows[head].map((c, i) => (/approv|status|state|соглас|утвержд|статус/i.test(c) ? i : -1)).filter((i) => i >= 0);
+  const refused = /reject|declin|denied|cancel|withdrawn|not approved|отклон|отказ|отмен|отозван|не\s*соглас|не\s*утвержд|^no$|^нет$/i;
   const body = rows.slice(head + 1);
-  // Slashes mean month first, unless some date in the file can't be read that way
-  const dmy = body.some((r) => [r[iFrom], r[iTo]].some((s) => +(String(s).match(/^(\d{1,2})\/\d{1,2}\/\d{4}/) || [])[1] > 12));
+  // 02/03/2026 is 3 February or 2 March. A number above 12 anywhere settles it; otherwise take the order that gives
+  // shorter absences, month first if they are equal, and let the preview say so.
+  const slashed = body.flatMap((r) => [r[iFrom], r[iTo]]).map((s) => String(s).match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/)).filter(Boolean);
+  const length = (asDmy) => body.reduce((t, r) => {
+    const a = tableDate(r[iFrom], asDmy), b = tableDate(r[iTo], asDmy);
+    return t + (a && b && a <= b ? (toUTC(b) - toUTC(a)) / 864e5 : 1000);
+  }, 0);
+  const sure = slashed.some((m) => +m[1] > 12 || +m[2] > 12);
+  const dmy = sure ? slashed.some((m) => +m[1] > 12) : slashed.length > 0 && length(true) < length(false);
   const out = { vacations: [], extra: [], skipped: new Map(), refused: 0, bad: 0, people: new Set() };
-  const days = new Set();
+  out.order = sure || !slashed.length ? "" : dmy ? "dmy" : "mdy";
+  out.template = /^first_day$/i.test(rows[head][iFrom]);
+  const days = new Map();
   for (const r of body) {
     const type = r[iType] || "", from = tableDate(r[iFrom], dmy), to = tableDate(r[iTo], dmy);
     if (!type && !from) continue;
     if (iWho >= 0 && r[iWho]) out.people.add(r[iWho]);
-    if (iState >= 0 && /reject|declin|denied|cancel|отклон|отказ|отмен/i.test(r[iState] || "")) { out.refused++; continue; }
-    const kind = timeOffKind(type);
+    if (states.some((i) => refused.test(r[i] || ""))) { out.refused++; continue; }
+    const kind = out.template && !type ? "vac" : timeOffKind(type);
     if (!kind) { out.skipped.set(type, (out.skipped.get(type) || 0) + 1); continue; }
     if (!from || !to || to < from || to > addDays(from, 366)) { out.bad++; continue; }
-    if (kind !== "work") out.vacations.push({ from, to, kind });
-    else for (let d = from; d <= to; d = addDays(d, 1)) days.add(d);
+    if (kind !== "work") out.vacations.push({ from, to, kind, type });
+    else for (let d = from; d <= to; d = addDays(d, 1)) days.set(d, type);
   }
   out.vacations.sort((a, b) => (a.from < b.from ? -1 : 1));
-  out.extra = [...days].sort().map((date) => ({ date }));
+  out.extra = [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, type]) => ({ date, type }));
   return out;
+}
+
+/** A list without a header: first day, optional last day, optional type. Null if some row doesn't fit. */
+function parseDayList(rows) {
+  const body = tableDate(rows[0]?.[0]) ? rows : rows.slice(1); // an unknown header
+  if (!body.length || !body.every((r) => tableDate(r[0]) && (!r[1] || tableDate(r[1])))) return null;
+  return parseTimeOff([["first_day", "last_day", "type"], ...body.map((r) => [r[0], r[1] || r[0], r[2] || ""])]);
 }
 
 /** Show what was found and ask before replacing anything. `apply` runs if the user agrees. */
@@ -143,33 +165,35 @@ async function loadTimeOff(file) {
   const f = file.name, buf = await file.arrayBuffer();
   const zip = buf.byteLength > 4 && new DataView(buf).getUint32(0, true) === 0x04034b50;
   if (zip && typeof DecompressionStream === "undefined") return ["stNoXlsx"];
-  const text = zip ? "" : new TextDecoder().decode(buf);
-  const sheets = zip ? await readXlsx(buf) : [parseCsvTable(text)];
-  const found = sheets.map(parseTimeOff).find(Boolean);
-  if (!found) {
-    const v = parseVacations(zip ? sheets.flat().map((r) => r.join(";")).join("\n") : text);
-    if (!v.length) return ["stBadVac", { f }];
-    ui.earn.vacations = v;
-    earnChanged(true);
-    return ["stVacLoaded", { f, n: v.length }];
+  let text = "";
+  if (!zip) {
+    // Excel in Russian Windows saves CSV as windows-1251
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { text = new TextDecoder("windows-1251").decode(buf); }
   }
+  const sheets = zip ? await readXlsx(buf) : [parseCsvTable(text)];
+  const found = sheets.map(parseTimeOff).find(Boolean) || sheets.map(parseDayList).find(Boolean);
+  if (!found) return ["stBadVac", { f }];
   if (found.people.size > 1) return ["stManyPeople", { f }];
   const { vacations, extra, skipped } = found;
   if (!vacations.length && !extra.length) return ["stBadVac", { f }];
+  const original = (x) => (x.type ? ` (${x.type})` : "");
+  const only = found.template; // the app's own list has no worked days off, so those stay
   previewImport(tr("impTimeOff"), [
-    ...vacations.map((v) => `${showDate(v.from)} – ${showDate(v.to)}: ${tr(v.kind === "comp" ? "vacKindComp" : "vacKindVac")}`),
-    ...extra.map((x) => `${showDate(x.date)}: ${tr("lgXwork")}`),
+    ...vacations.map((v) => `${showDate(v.from)} – ${showDate(v.to)}: ${tr(v.kind === "comp" ? "vacKindComp" : "vacKindVac")}${original(v)}`),
+    ...extra.map((x) => `${showDate(x.date)}: ${tr("lgXwork")}${original(x)}`),
   ], [
     tr("impCounts", { v: vacations.length, x: extra.length }),
+    found.order ? tr(found.order === "dmy" ? "impDmy" : "impMdy") : "",
     skipped.size ? tr("impSkipped", { t: [...skipped].map(([t, n]) => `${t || "–"} (${n})`).join(", ") }) : "",
     found.refused ? tr("impRefused", { n: found.refused }) : "",
     found.bad ? tr("impBad", { n: found.bad }) : "",
-    ui.earn.vacations.length || ui.earn.extra.length ? tr("impReplaceTimeOff", { v: ui.earn.vacations.length, x: ui.earn.extra.length }) : "",
+    only && ui.earn.vacations.length ? tr("impReplaceVac", { v: ui.earn.vacations.length }) : "",
+    !only && (ui.earn.vacations.length || ui.earn.extra.length) ? tr("impReplaceTimeOff", { v: ui.earn.vacations.length, x: ui.earn.extra.length }) : "",
   ], () => {
-    ui.earn.vacations = vacations;
-    ui.earn.extra = extra;
+    ui.earn.vacations = vacations.map(({ from, to, kind }) => ({ from, to, kind }));
+    if (!only) ui.earn.extra = extra.map(({ date }) => ({ date }));
     earnChanged(true);
-    setStatus(["stTimeOffLoaded", { f, v: vacations.length, x: extra.length }]);
+    setStatus(only ? ["stVacLoaded", { f, n: vacations.length }] : ["stTimeOffLoaded", { f, v: vacations.length, x: extra.length }]);
   });
   return null;
 }
@@ -177,14 +201,14 @@ async function loadTimeOff(file) {
 // ---------- salary periods from a pasted compensation history ----------
 const MONTH_NAMES = [["jan", "янв"], ["feb", "фев"], ["mar", "мар"], ["apr", "апр"], ["may", "ма[йя]"], ["jun", "июн"], ["jul", "июл"], ["aug", "авг"], ["sep", "сен"], ["oct", "окт"], ["nov", "ноя"], ["dec", "дек"]];
 
-/** Dates in free text as [{d, at}]: "Oct 1, 2025", "1 окт. 2025", 10/01/2025, 01.10.2025, 2025-10-01. */
+/** Dates in free text as [{d, at, len}]: "Oct 1, 2025", "1 окт. 2025", 10/01/2025, 01.10.2025, 2025-10-01. */
 function datesIn(text) {
   const out = [];
   const month = (s) => MONTH_NAMES.findIndex(([en, ru]) => new RegExp(`^(${en}|${ru})`, "i").test(s)) + 1;
-  const add = (d, at) => { if (earnDate(d)) out.push({ d, at }); };
-  for (const m of text.matchAll(/([a-z]{3,9})\.?\s*(\d{1,2})\s*[,.]\s*(\d{4})/gi)) if (month(m[1])) add(iso(+m[3], month(m[1]), +m[2]), m.index);
-  for (const m of text.matchAll(/(\d{1,2})\s+([a-zа-яё]{3,9})\.?,?\s+(\d{4})/gi)) if (month(m[2])) add(iso(+m[3], month(m[2]), +m[1]), m.index);
-  for (const m of text.matchAll(/\d{1,2}[/.]\d{1,2}[/.]\d{4}|\d{4}-\d{2}-\d{2}/g)) add(parseDate(m[0]) || "", m.index);
+  const add = (d, m) => { if (earnDate(d)) out.push({ d, at: m.index, len: m[0].length }); };
+  for (const m of text.matchAll(/([a-z]{3,9})\.?\s*(\d{1,2})\s*[,.]\s*(\d{4})/gi)) if (month(m[1])) add(iso(+m[3], month(m[1]), +m[2]), m);
+  for (const m of text.matchAll(/(\d{1,2})\s+([a-zа-яё]{3,9})\.?,?\s+(\d{4})/gi)) if (month(m[2])) add(iso(+m[3], month(m[2]), +m[1]), m);
+  for (const m of text.matchAll(/\d{1,2}[/.]\d{1,2}[/.]\d{4}|\d{4}-\d{2}-\d{2}/g)) add(parseDate(m[0]) || "", m);
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -193,28 +217,56 @@ function datesIn(text) {
  *   $15,000.00 / year   RUB 100,000/mo - USD 1,250/mo RUB 50,000 - Fix, 50%   Nov 1, 2026   —
  *   ₽1,440,000.00 / year   RUB 120,000/mo   Oct 1, 2025   Oct 31, 2026
  * Text recognition may return the table by columns instead of rows, so amounts and dates are matched by their order.
- * The ruble amount per month is the salary, or the yearly one ÷ 12 if no monthly amounts are given. A dollar amount or a
- * fixed share next to it means the new system. Returns periods sorted by date, or null if the text can't be matched up.
+ * The ruble amount per month is the salary, or the yearly one ÷ 12 if no monthly amounts are given. A dollar amount per
+ * month or a fixed share next to it means the new system.
+ * Returns {periods, loose}, or null if amounts and dates don't add up. `loose`: a new-system mark belongs to no row.
  */
 function parsePayHistory(text) {
   text = String(text || "").replace(/[\u00a0\u202f\u2009]/g, " ");
-  const amount = (s) => +s.replace(/[.,]\d{2}$/, "").replace(/[\s,.]/g, "");
-  const grab = (re, k) => [...text.matchAll(re)].map((m) => ({ salary: Math.round((amount(m[1] || m[2]) / k) * 100) / 100, at: m.index, end: m.index + m[0].length }))
-    .filter((x) => x.salary > 0);
-  const NUM = "(\\d[\\d ,.]*\\d)", RUB = "(?:RUB|RUR|руб\\.?|₽)";
-  const per = (unit) => new RegExp(`${RUB}\\s*${NUM}\\s*(?:/|per|в)\\s*${unit}|${NUM}\\s*${RUB}\\s*(?:/|per|в)\\s*${unit}`, "gi");
-  let pays = grab(per("(?:mo|мес)"), 1);
-  if (!pays.length) pays = grab(per("(?:y|год)"), 12);
   const dates = datesIn(text);
+  // Amounts are looked for with the dates blanked out, so a year can't join the number after it
+  let rest = text;
+  for (const x of dates) rest = rest.slice(0, x.at) + "\n".repeat(x.len) + rest.slice(x.at + x.len);
+
+  const amount = (s) => {
+    const cents = (s.match(/[.,](\d{1,2})$/) || [])[1] || "";
+    return +(s.slice(0, s.length - (cents ? cents.length + 1 : 0)).replace(/[ ,.]/g, "") + "." + (cents || "0"));
+  };
+  const NUM = "(\\d{1,3}(?:[ ,.]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)", RUB = "(?:RUB|RUR|руб\\.?|₽)";
+  const grab = (unit, k) => {
+    const per = `\\s*(?:/|per|в)\\s*${unit}`;
+    const re = new RegExp(`${RUB}\\s*${NUM}${per}|(?:^|[^\\d.,])${NUM}\\s*${RUB}${per}`, "gi");
+    return [...rest.matchAll(re)].map((m) => ({ salary: Math.round((amount(m[1] || m[2]) / k) * 100) / 100, at: m.index, end: m.index + m[0].length }))
+      .filter((x) => x.salary > 0);
+  };
+  let pays = grab("(?:mo|мес)", 1);
+  if (!pays.length) pays = grab("(?:y|год)", 12);
+
   // In date order the table reads start, end, start, end…; only the current period has no end
   const sorted = [...dates].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.at - b.at));
   const starts = new Set(sorted.filter((_, i) => i % 2 === 0));
   if (!pays.length || starts.size !== pays.length) return null;
+  // Each period starts right after the previous one. If not, there is a foreign date, such as the hire date, among them.
+  for (let i = 2; i < sorted.length; i += 2) {
+    if (sorted[i].d <= sorted[i - 1].d || sorted[i].d > addDays(sorted[i - 1].d, 7)) return null;
+  }
   const from = dates.filter((x) => starts.has(x)).map((x) => x.d);
-  return pays.map((p, i) => {
-    const note = text.slice(p.end, pays[i + 1]?.at ?? text.length);
-    return { from: from[i], salary: String(p.salary), system: /\bUSD\b|\bfix/i.test(note) ? "new" : "old" };
+
+  const MARK = /\bUSD\b|\$|\bfix/gi;
+  const YEARLY = /(?:[$₽€]|USD|RUB)?\s*\d[\d ,.]*(?:USD|RUB|₽|\$)?\s*(?:\/|per|в)\s*(?:y|год)/gi;
+  const notes = rest.replace(YEARLY, (s) => "\n".repeat(s.length)); // $ / year belongs to the pay rate, not to the note
+  // Without dates between the amounts the text came by columns, and only the amount's own line is its note
+  const byColumns = pays.length > 1 && !dates.some((x) => x.at > pays[0].at && x.at < pays[pays.length - 1].at);
+  let marked = 0;
+  const periods = pays.map((p, i) => {
+    const stop = Math.min(pays[i + 1]?.at ?? text.length, ...dates.filter((x) => x.at >= p.end).map((x) => x.at));
+    let note = notes.slice(p.end, stop);
+    if (byColumns) note = note.split("\n", 1)[0];
+    const marks = (note.match(MARK) || []).length;
+    marked += marks;
+    return { from: from[i], salary: String(p.salary), system: marks ? "new" : "old" };
   }).sort((a, b) => (a.from < b.from ? -1 : 1));
+  return { periods, loose: (notes.match(MARK) || []).length > marked };
 }
 
 function openPasteDialog() {
@@ -225,10 +277,12 @@ function openPasteDialog() {
 }
 
 function readPastedPay() {
-  const periods = parsePayHistory($("#pasteText").value);
-  if (!periods) { $("#pasteBad").textContent = tr("pasteBad"); return; }
+  const found = parsePayHistory($("#pasteText").value);
+  if (!found) { $("#pasteBad").textContent = tr("pasteBad"); return; }
+  const { periods, loose } = found;
   $("#pasteDlg").close();
   previewImport(tr("impPay"), periods.map((p) => tr("impPayRow", { d: showDate(p.from), v: fmt(+p.salary, +p.salary % 1 ? 2 : 0), s: tr(p.system === "new" ? "sysNewLong" : "sysOldLong") })), [
+    loose ? tr("impPayLoose") : "",
     tr("impPayCheck"),
     ui.earn.periods.length ? tr("impReplacePay", { n: ui.earn.periods.length }) : "",
   ], () => {

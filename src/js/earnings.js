@@ -37,23 +37,6 @@ function earnDate(s) {
 
 const saveEarnings = () => store.set("sp.earnings", { periods: ui.earn.periods, vacations: ui.earn.vacations, extra: ui.earn.extra });
 
-/**
- * Vacation CSV: `start,end[,type]` per line (a single date is a one-day vacation; type `comp` marks compensation).
- * Lines without a date are skipped.
- */
-function parseVacations(text) {
-  const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
-  const out = [];
-  for (const line of lines) {
-    const c = splitRow(line, line.includes(";") ? ";" : line.includes("\t") ? "\t" : ",");
-    const from = earnDate(c[0]);
-    if (!from) continue;
-    const to = earnDate(c[1]) || from;
-    out.push({ from, to: to < from ? from : to, kind: vacKind(c[2]) });
-  }
-  return out;
-}
-
 /** Valid periods sorted by start, and how many rows were skipped. */
 function earnPeriods() {
   const ok = ui.earn.periods
@@ -279,7 +262,7 @@ function renderEarnings() {
   $("#erWarn").innerHTML = warn.map((w) => `<p class="note">${w}</p>`).join("");
 
   // Until there is a salary period, the overview only asks for one, starting from the calculator's salary
-  const empty = !ui.earn.periods.length;
+  const empty = !earnPeriods().list.length;
   $("#erStart").hidden = !empty;
   document.querySelectorAll(".er-full").forEach((el) => { el.hidden = empty; });
   if (empty && !ui.startEdited) {
@@ -289,6 +272,12 @@ function renderEarnings() {
 
   const sch = earningsSchedule(year);
   $("#erNext").innerHTML = "";
+  $("#erNext").hidden = true;
+  const noRate = !sch.err && [...Array(12)].some((_, i) => {
+    const m = sch.month(`${year}-${pad(i + 1)}`);
+    return m.isNew && m.rate == null;
+  });
+  if (noRate) $("#erWarn").innerHTML += `<p class="note">${tr("erNoRate")} <button type="button" class="linkbtn" data-goto="forecast">${tr("erNoRateLink")}</button></p>`;
   const err = sch.err || (net && !br ? "taxBad" : "");
   if (err) {
     $("#erTotal").textContent = "–";
@@ -304,7 +293,10 @@ function renderEarnings() {
   const today = todayIso();
   const sum = (a) => a.reduce((t, x) => t + amt(x), 0);
   const done = rows.filter((x) => x.date <= today), left = rows.filter((x) => x.date > today);
-  const next = sch.payments.find((x) => x.date > today);
+  // Salary is scheduled only through the selected year, so look for the next payment in a schedule that surely reaches it
+  const ahead = earningsSchedule(+today.slice(0, 4) + 1).payments;
+  taxPayments(ahead, br);
+  const next = ahead.find((x) => x.date > today);
   const nowYm = today.slice(0, 7), cur = sch.month(nowYm);
 
   $("#erTotal").textContent = rows.length ? money(sum(rows)) : "–";
@@ -318,6 +310,7 @@ function renderEarnings() {
     !rows.length ? tr("erNoPayments", { y: year }) : "",
   ].filter(Boolean).map((f) => `<li>${f}</li>`).join("");
 
+  $("#erNext").hidden = !next;
   $("#erNext").innerHTML = next ? `<div class="hero-label">${tr("erNext", { d: showDate(next.date) })}</div>
     <div class="hero">${money(amt(next))}</div><div class="range">${payLabel(next)}</div>` : "";
 

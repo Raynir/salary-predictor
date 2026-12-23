@@ -82,7 +82,6 @@ function render() {
   const expected = num($("#expected").value);
   const facts = $("#facts");
   let pred = null;
-  $("#predEmpty").hidden = S.company.size > 0; // the web version comes without company rates
 
   if (!(expected > 0)) {
     $("#pred").textContent = "–";
@@ -109,6 +108,8 @@ function render() {
     const actual = S.company.get(ym);
     $("#actual").textContent = actual && pred ? tr("actual", { v: fmt(actual), e: fmt(pred.value - actual) }) : "";
   }
+
+  $("#predEmpty").hidden = !!pred || S.company.size > 0; // the web version comes without company rates
 
   const rows = backtest(n);
   const pending = pendingRows(n);

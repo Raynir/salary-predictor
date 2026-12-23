@@ -96,6 +96,7 @@ $("#erStart").addEventListener("submit", (e) => {
   e.preventDefault();
   const from = earnDate($("#startFrom").value), salary = $("#startSalary").value.trim();
   if (!from || !(num(salary) > 0)) { $("#startBad").textContent = tr("startBad"); return; }
+  ui.earn.periods = ui.earn.periods.filter((p) => p.from); // rows added but left without a date
   ui.earn.periods.push({ from, salary, system: $("#startSystem").value });
   ui.startEdited = false;
   earnChanged(true);
@@ -206,7 +207,14 @@ const startAt = initialSection();
 showSection(startAt);
 // Once loaded, the browser scrolls to the element whose id matches the address, and #salary is also a field's id
 if (ANCHORS[OLD_SECTIONS[startAt] || startAt] || document.getElementById(ui.section)) {
-  addEventListener("load", () => requestAnimationFrame(() => { scrollTo(0, 0); showSection(startAt); }), { once: true });
+  // A slow script can hold "load" back for a while; by then the user may be busy elsewhere
+  let touched = false;
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { touched = true; }, { once: true, passive: true });
+  addEventListener("load", () => requestAnimationFrame(() => {
+    if (touched) return;
+    scrollTo(0, 0);
+    showSection(startAt);
+  }), { once: true });
 }
 store.del("sp.stats"); // left by the removed salary statistics
 initPwa();
