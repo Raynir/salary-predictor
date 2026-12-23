@@ -68,6 +68,13 @@
           <div class="hero" id="pred">–</div>
           <div class="range" id="range"></div>
           <div class="actual" id="actual"></div>
+          <div id="predEmpty" hidden>
+            <p data-t="predEmptyText"></p>
+            <div class="row">
+              <button type="button" class="btn primary" id="predLoad" data-t="predLoad"></button>
+              <button type="button" class="btn" id="predType" data-t="predType"></button>
+            </div>
+          </div>
         </div>
         <ul class="facts calc-facts" id="facts"></ul>
       </div>
@@ -160,7 +167,20 @@
       <div id="erWarn"></div>
 
       <div data-in-view="overview">
-        <div class="card grid2">
+        <form class="card" id="erStart" hidden>
+          <h2 data-t="startTitle"></h2>
+          <p class="note" data-t="startNote"></p>
+          <div class="startgrid">
+            <div class="field"><label for="startSalary" data-t="thMonthly"></label><input id="startSalary" type="text" inputmode="decimal" autocomplete="off" placeholder="100000"></div>
+            <div class="field"><label for="startFrom" data-t="startFrom"></label><input id="startFrom" type="date"></div>
+            <div class="field"><label for="startSystem" data-t="thSystem"></label>
+              <select id="startSystem"><option value="new" data-t="sysNewLong"></option><option value="old" data-t="sysOldLong"></option></select></div>
+          </div>
+          <p class="note bad" id="startBad" aria-live="polite"></p>
+          <div class="row"><button type="submit" class="btn primary" data-t="startGo"></button></div>
+        </form>
+
+        <div class="card grid2 er-full">
           <div id="erNext"></div>
           <div>
             <div class="hero-label" id="erTotalLabel"></div>
@@ -169,7 +189,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card er-full">
           <h2 data-t="erPayments"></h2>
           <div class="tablewrap"><table id="erTable"></table></div>
         </div>
@@ -209,24 +229,27 @@
         <div class="card stack">
           <div>
             <h2 data-t="erPeriodsTitle"></h2>
-            <p class="note" data-t="erPeriodsNote"></p>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erPeriodsNote"></p></details>
             <div id="erPeriods"></div>
             <div class="row"><button type="button" class="btn" id="erAddPeriod" data-t="erAddPeriod"></button></div>
           </div>
           <div>
             <h2 data-t="erVacTitle"></h2>
-            <p class="note" data-t="erVacNote"></p>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erVacNote"></p></details>
             <div id="erVacs"></div>
             <div class="row"><button type="button" class="btn" id="erAddVac" data-t="erAddVac"></button></div>
-            <div class="files spaced">
-              <div><label for="fileVac" data-t="loadVac"></label><input id="fileVac" type="file" accept=".csv,.txt"></div>
-            </div>
-            <p class="note" data-t="vacFileNote"></p>
-            <div class="row"><button type="button" class="btn" id="vacTemplate" data-t="vacTemplate"></button></div>
+            <details class="help">
+              <summary data-t="fromFile"></summary>
+              <div class="files spaced">
+                <div><label for="fileVac" data-t="loadVac"></label><input id="fileVac" type="file" accept=".csv,.txt"></div>
+              </div>
+              <p class="note" data-t="vacFileNote"></p>
+              <div class="row"><button type="button" class="btn" id="vacTemplate" data-t="vacTemplate"></button></div>
+            </details>
           </div>
           <div>
             <h2 data-t="erExtraTitle"></h2>
-            <p class="note" data-t="erExtraNote"></p>
+            <details class="help"><summary data-t="howWorks"></summary><p data-t="erExtraNote"></p></details>
             <div id="erExtra"></div>
             <div class="row"><button type="button" class="btn" id="erAddExtra" data-t="erAddExtra"></button></div>
           </div>
@@ -318,15 +341,18 @@
       <div class="card" id="holidays">
         <h2 data-t="erHolTitle"></h2>
         <p class="note" id="erHolNote"></p>
-        <div class="files spaced">
-          <div><label for="fileHol" data-t="loadHol"></label><input id="fileHol" type="file" accept=".csv,.txt,.xml"></div>
-        </div>
-        <p class="note" data-t="holFileNote"></p>
-        <div class="row">
-          <button type="button" class="btn" id="holFetch" data-t="holFetch"></button>
-          <button type="button" class="btn" id="holTemplate"></button>
-          <button type="button" class="btn" id="holReset" data-t="holReset"></button>
-        </div>
+        <div class="row"><button type="button" class="btn" id="holFetch" data-t="holFetch"></button></div>
+        <details class="help">
+          <summary data-t="fromFile"></summary>
+          <div class="files spaced">
+            <div><label for="fileHol" data-t="loadHol"></label><input id="fileHol" type="file" accept=".csv,.txt,.xml"></div>
+          </div>
+          <p class="note" data-t="holFileNote"></p>
+          <div class="row">
+            <button type="button" class="btn" id="holTemplate"></button>
+            <button type="button" class="btn" id="holReset" data-t="holReset"></button>
+          </div>
+        </details>
       </div>
 
       <div class="card">
@@ -371,15 +397,30 @@
 <div id="toast" aria-hidden="true" hidden></div>
 
 <dialog id="welcome" aria-labelledby="welcomeTitle" tabindex="-1">
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="ru">Русский</button>
+  </div>
   <h2 id="welcomeTitle" data-t="welcomeTitle"></h2>
-  <p data-t="welcomeText"></p>
-  <p class="note" data-t="welcomeGoogleNote" id="welcomeGoogleNote" hidden></p>
-  <p class="note" data-t="welcomeLater"></p>
+  <ul class="points">
+    <li data-t="welcomeRate"></li>
+    <li data-t="welcomeCalc"></li>
+    <li data-t="welcomePay"></li>
+  </ul>
+  <p class="note" data-t="welcomePrivate"></p>
   <div class="row">
-    <button type="button" class="btn" id="welcomeImport" data-t="welcomeImport"></button>
-    <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
+    <button type="button" class="btn primary" id="welcomeStart" data-t="welcomeStart"></button>
     <button type="button" class="btn" id="welcomeSkip" data-t="welcomeSkip"></button>
   </div>
+  <details class="help">
+    <summary data-t="welcomeHave"></summary>
+    <p data-t="welcomeText"></p>
+    <p data-t="welcomeGoogleNote" id="welcomeGoogleNote" hidden></p>
+    <div class="row">
+      <button type="button" class="btn" id="welcomeImport" data-t="welcomeImport"></button>
+      <button type="button" class="btn" id="welcomeGoogle" data-t="gdConnect" hidden></button>
+    </div>
+  </details>
 </dialog>
 
 <dialog id="syncChoice" aria-labelledby="syncChoiceTitle" tabindex="-1">

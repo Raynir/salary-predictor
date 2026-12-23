@@ -91,6 +91,18 @@ const earnInput = (e) => {
     earnChanged(true);
   });
 });
+$("#erStart").addEventListener("input", () => { ui.startEdited = true; $("#startBad").textContent = ""; });
+$("#erStart").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const from = earnDate($("#startFrom").value), salary = $("#startSalary").value.trim();
+  if (!from || !(num(salary) > 0)) { $("#startBad").textContent = tr("startBad"); return; }
+  ui.earn.periods.push({ from, salary, system: $("#startSystem").value });
+  ui.startEdited = false;
+  earnChanged(true);
+  scrollTo(0, 0);
+});
+$("#predLoad").addEventListener("click", () => $("#fileCompany").click());
+$("#predType").addEventListener("click", () => $("#crRate").focus());
 $("#erAddPeriod").addEventListener("click", () => {
   const last = ui.earn.periods[ui.earn.periods.length - 1];
   ui.earn.periods.push({ from: "", salary: last ? last.salary : "", system: last ? last.system : "new" });
@@ -166,6 +178,7 @@ $("#fileImport").addEventListener("change", (e) => {
   readTextFile(e.target, importData);
 });
 $("#welcomeImport").addEventListener("click", () => $("#fileImport").click());
+$("#welcomeStart").addEventListener("click", () => { $("#welcome").close(); showSection("salary"); $("#salary").focus(); });
 $("#welcomeSkip").addEventListener("click", () => $("#welcome").close());
 $("#welcomeGoogle").addEventListener("click", () => { $("#welcome").close(); connectDrive(); });
 $("#gdConnect").addEventListener("click", connectDrive);

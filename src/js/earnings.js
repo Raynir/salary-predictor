@@ -278,6 +278,15 @@ function renderEarnings() {
   ].filter(Boolean);
   $("#erWarn").innerHTML = warn.map((w) => `<p class="note">${w}</p>`).join("");
 
+  // Until there is a salary period, the overview only asks for one, starting from the calculator's salary
+  const empty = !ui.earn.periods.length;
+  $("#erStart").hidden = !empty;
+  document.querySelectorAll(".er-full").forEach((el) => { el.hidden = empty; });
+  if (empty && !ui.startEdited) {
+    $("#startSalary").value = $("#salary").value;
+    $("#startFrom").value = `${todayIso().slice(0, 4)}-01-01`;
+  }
+
   const sch = earningsSchedule(year);
   $("#erNext").innerHTML = "";
   const err = sch.err || (net && !br ? "taxBad" : "");

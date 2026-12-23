@@ -7,6 +7,7 @@ function renderSalaryHistory(p, x, rate) {
   ui.salGross = new Map();
   ui.salX = x;
   ui.salNet = net;
+  $("#salHistory").hidden = !x || !S.company.size; // nothing to show yet, and the calculator says what is missing
   $("#shBaseLg").textContent = tr(net ? "shBaseNet" : "shBase");
   const err = !p ? "salBadParams" : !x ? "salNeedSalary" : net && !br ? "taxBad" : "";
   $("#shLegend").style.display = err ? "none" : "";

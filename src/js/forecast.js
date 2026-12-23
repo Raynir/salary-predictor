@@ -82,6 +82,7 @@ function render() {
   const expected = num($("#expected").value);
   const facts = $("#facts");
   let pred = null;
+  $("#predEmpty").hidden = S.company.size > 0; // the web version comes without company rates
 
   if (!(expected > 0)) {
     $("#pred").textContent = "–";
@@ -92,7 +93,7 @@ function render() {
     pred = predict(ym, expected, n, kFixed);
     if (pred.k == null) {
       $("#pred").textContent = "–";
-      $("#range").textContent = tr("noHistory");
+      $("#range").textContent = S.company.size ? tr("noHistory") : "";
       facts.innerHTML = "";
       pred = null;
     } else {

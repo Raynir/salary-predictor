@@ -115,7 +115,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 [hidden] { display: none !important; }
 .inline { display: flex; gap: 8px; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+.linkbtn:empty { display: none; }
 .btn { font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--page); color: var(--ink); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
 .btn:hover { border-color: var(--accent); }
 .hero-label { color: var(--ink-2); font-size: 13px; }
 .hero { font-size: 52px; font-weight: 600; line-height: 1.1; margin: 4px 0; }
@@ -219,6 +222,13 @@ tr.past td { color: var(--ink-2); }
 #welcome .row .btn, #syncChoice .row .btn { flex: 1; }
 
 #erWarn .note { margin: 0 0 12px; }
+.help { font-size: 13px; margin-top: 4px; }
+.help summary { color: var(--ink-2); }
+.points { margin: 0 0 12px; padding-left: 20px; }
+.points li { margin: 6px 0; }
+#predEmpty p { margin: 8px 0; color: var(--ink-2); }
+.startgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; margin-top: 12px; }
+#welcome .lang { display: inline-flex; margin-bottom: 14px; }
 .phone-only, .cal-pager, .cal-events { display: none; }
 #toast {
   position: fixed; z-index: 4; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; width: fit-content; max-width: 560px;
